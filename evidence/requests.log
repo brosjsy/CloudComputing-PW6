@@ -1,0 +1,80 @@
+=== CHECK 1: NORMAL USE ===
+-- Tenant A /api/me (before) --
+{"tenantId":"tenant-a","name":"Glow Hair Studio (Tenant A)","plan":"free","dailyBookingLimit":3,"usedToday":0}
+-- Tenant A creates booking --
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 162
+ETag: W/"a2-TP+8Ewp3WuO4uRSHSsqXr06D3xo"
+Date: Sun, 22 Nov 2026 11:54:21 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":1,"tenantId":"tenant-a","service":"Haircut","customer":"Jane Doe","slot":"2026-11-23T10:00","createdOn":"2026-11-22","createdAt":"2026-11-22T11:54:21.812Z"}
+-- Tenant B creates booking --
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 176
+ETag: W/"b0-1Ep5h5eF+DTKzuKRZkqED58fMwY"
+Date: Sun, 22 Nov 2026 11:54:22 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":2,"tenantId":"tenant-b","service":"Phone screen repair","customer":"John Smith","slot":"2026-11-23T14:00","createdOn":"2026-11-22","createdAt":"2026-11-22T11:54:22.170Z"}
+-- Tenant A bookings list --
+[{"id":1,"tenantId":"tenant-a","service":"Haircut","customer":"Jane Doe","slot":"2026-11-23T10:00","createdOn":"2026-11-22","createdAt":"2026-11-22T11:54:21.812Z"}]
+-- Tenant B bookings list --
+[{"id":2,"tenantId":"tenant-b","service":"Phone screen repair","customer":"John Smith","slot":"2026-11-23T14:00","createdOn":"2026-11-22","createdAt":"2026-11-22T11:54:22.170Z"}]
+
+=== CHECK 2: TENANT ISOLATION ===
+-- Tenant A requests Tenant B's booking #2 using A's own token --
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 29
+ETag: W/"1d-mKax3os18On0N/oa6SGC9+jbx8E"
+Date: Sun, 22 Nov 2026 11:54:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"booking not found"}
+-- Confirm Tenant B's booking #2 still intact (B's own token) --
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 176
+ETag: W/"b0-1Ep5h5eF+DTKzuKRZkqED58fMwY"
+Date: Sun, 22 Nov 2026 11:54:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":2,"tenantId":"tenant-b","service":"Phone screen repair","customer":"John Smith","slot":"2026-11-23T14:00","createdOn":"2026-11-22","createdAt":"2026-11-22T11:54:22.170Z"}
+
+=== CHECK 3: PLAN LIMIT ===
+-- Tenant A (Free, limit 3) creates booking #2 of the day --
+HTTP 201
+-- Tenant A creates booking #3 of the day (at limit) --
+HTTP 201
+-- Tenant A attempts booking #4 (should be rejected, 429) --
+HTTP/1.1 429 Too Many Requests
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 103
+ETag: W/"67-eos7b/8xldijw+IGuE+OWDFCuTM"
+Date: Sun, 22 Nov 2026 11:54:40 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"daily booking limit reached for your plan","plan":"free","dailyBookingLimit":3,"usedToday":3}
+-- Tenant A /api/me after (usedToday should stay at 3) --
+{"tenantId":"tenant-a","name":"Glow Hair Studio (Tenant A)","plan":"free","dailyBookingLimit":3,"usedToday":3}
+-- Tenant B (Pro, limit 10) creates bookings #2..#6 (exceeds A's limit of 3, succeeds) --
+booking 2 -> HTTP 201
+booking 3 -> HTTP 201
+booking 4 -> HTTP 201
+booking 5 -> HTTP 201
+booking 6 -> HTTP 201
+-- Tenant B /api/me after --
+{"tenantId":"tenant-b","name":"FixIt Repair Shop (Tenant B)","plan":"pro","dailyBookingLimit":10,"usedToday":6}

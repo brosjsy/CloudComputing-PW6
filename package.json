@@ -1,0 +1,12 @@
+{
+  "name": "booking-saas-pw6",
+  "version": "1.0.0",
+  "description": "Multi-tenant appointment booking SaaS - Cloud Computing Practical Work 6",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
