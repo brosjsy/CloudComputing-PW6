@@ -1,0 +1,1049 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Booking SaaS Report - Joseph Olawoyin</title><style>body{font:16px/1.6 Arial,sans-serif;max-width:980px;margin:40px auto;padding:0 24px;color:#172033}h1,h2,h3{line-height:1.25}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd3dd;padding:10px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5f8;padding:16px;font-size:12px}img{max-width:100%;border:1px solid #ddd}figure{margin:28px 0;break-inside:avoid}@media print{body{margin:0}h2{break-before:auto}pre{font-size:9px}}</style><h1>Booking SaaS</h1><p>Practical Works 5 and 6 � Joseph Olawoyin</p>
+<h2>What I built</h2><p>I built a booking and job-tracking service for small businesses. I used a hair studio and a repair shop as my two test organisations. Both use the same application, but each business can only access its own bookings. The service helps keep booking details and progress in one place. A business that needs more bookings can use the Pro plan.</p>
+<h2>How it works</h2><p>I used Node.js and Express for the API, plain HTML and JavaScript for the interface, and Docker to package the application. I kept the prototype data in memory and used synthetic customer details. Restarting the application clears its bookings.</p><p>I start by creating a booking with a service, customer and appointment slot. I can then open it and move it through Checked, Working On It, Completed, Finished and Ready To Pick Up. The final step records a customer rating and comment. Each change is saved in a timestamped history.</p>
+<h2>Keeping the organisations separate</h2><p>I assigned each organisation a different test bearer token. The server checks the token and uses it to determine the tenant and plan. It does not accept a client-selected tenant ID as proof of access. I associate every booking with its owner and check ownership when reading or changing it.</p><p><strong>Architecture:</strong> Tenant A and Tenant B send authenticated requests to one Express application, which uses shared in-memory storage with tenant-associated records.</p>
+<table><tr><th>Organisation</th><th>Plan</th><th>Booking creations per UTC day</th></tr><tr><td>Glow Hair Studio (A)</td><td>Free</td><td>3</td></tr><tr><td>FixIt Repair Shop (B)</td><td>Pro</td><td>10</td></tr></table><p>Each successful booking creation uses one allowance. Before creating another booking, I check the tenant's current usage on the server. At the limit, the API returns HTTP 429 and leaves the count unchanged. Payment processing is outside this prototype.</p>
+<h2>How I ran the project</h2><pre>docker build -t booking-saas-pw6 .
+docker run --rm -p 3000:3000 --name booking-saas-pw6 booking-saas-pw6
+# Open http://localhost:3000
+# Run acceptance checks against a fresh instance:
+node acceptance-local.cjs</pre><p>The test organisations are configured at startup, so I do not need a separate seed command. Their demonstration tokens are tok_A_f7e2c1 and tok_B_9d4b83. I send the appropriate token as an Authorization: Bearer header.</p>
+<h2>What I tested</h2><p>For the saved run on 29 November 2026, I restarted the existing Docker container and ran the acceptance script from empty booking storage. It completed with exit code 0. The request and response log below comes from that run.</p><table><tr><th>Check</th><th>Expected result</th><th>Observed result</th></tr><tr><td>Normal use: A and B each create, read, advance and review a booking</td><td>Both finish using their own records</td><td>PASS: both reached confirmed_by_customer</td></tr><tr><td>Isolation: A reads and attempts to change B's booking</td><td>Reject A; preserve B's booking</td><td>PASS: A received 404; B received 200 and its record was unchanged</td></tr><tr><td>Plan limit: A attempts a fourth booking; B creates four</td><td>A is blocked at three; B succeeds</td><td>PASS: A received 429 with count 3; B received 201 with count 4</td></tr></table>
+<h2>Demonstration screenshots</h2><p>These screenshots are from the earlier interface demonstration. They are separate from the saved 29 November API run.</p><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/01-tenant-a-at-limit.jpg" alt="Free plan limit"><figcaption>Free plan limit</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/02-tenant-b-pro-usage.jpg" alt="Pro plan allowance"><figcaption>Pro plan allowance</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/03-cross-tenant-rejected.jpg" alt="Rejected cross-tenant request"><figcaption>Rejected cross-tenant request</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/06-job-log-timeline.jpg" alt="Booking history"><figcaption>Booking history</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/07-review-confirmed-solved.jpg" alt="Customer review"><figcaption>Customer review</figcaption></figure>
+<h2>Request and response log</h2><p>I recorded 29 API requests. Each entry identifies the tenant, request body, HTTP status and response.</p><h3>1. Tenant A: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "A",
+  "body": {
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>2. Tenant B: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "B",
+  "body": {
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>3. Tenant A: GET /bookings/1 - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings/1",
+  "tenant": "A",
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>4. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/1/advance",
+  "tenant": "A",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "working_on_it",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.677Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>5. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/1/advance",
+  "tenant": "A",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "completed",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.677Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.684Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>6. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/1/advance",
+  "tenant": "A",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "finished",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.677Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.684Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.690Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>7. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/1/advance",
+  "tenant": "A",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "ready_for_pickup",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.677Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.684Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.690Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.695Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>8. Tenant A: POST /bookings/1/review - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/1/review",
+  "tenant": "A",
+  "body": {
+    "rating": 5,
+    "comment": "Synthetic test"
+  },
+  "status": 200,
+  "response": {
+    "id": 1,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.639Z",
+    "status": "confirmed_by_customer",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.639Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.677Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.684Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.690Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.695Z",
+        "note": "Test"
+      },
+      {
+        "status": "confirmed_by_customer",
+        "at": "2026-11-29T19:47:40.701Z",
+        "note": "Synthetic test"
+      }
+    ],
+    "review": {
+      "rating": 5,
+      "comment": "Synthetic test",
+      "at": "2026-11-29T19:47:40.701Z"
+    }
+  }
+}</pre><h3>9. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings/2",
+  "tenant": "B",
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>10. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/advance",
+  "tenant": "B",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "working_on_it",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>11. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/advance",
+  "tenant": "B",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "completed",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>12. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/advance",
+  "tenant": "B",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "finished",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.720Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>13. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/advance",
+  "tenant": "B",
+  "body": {
+    "note": "Test"
+  },
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "ready_for_pickup",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.720Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.724Z",
+        "note": "Test"
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>14. Tenant B: POST /bookings/2/review - HTTP 200</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/review",
+  "tenant": "B",
+  "body": {
+    "rating": 5,
+    "comment": "Synthetic test"
+  },
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "confirmed_by_customer",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.720Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.724Z",
+        "note": "Test"
+      },
+      {
+        "status": "confirmed_by_customer",
+        "at": "2026-11-29T19:47:40.728Z",
+        "note": "Synthetic test"
+      }
+    ],
+    "review": {
+      "rating": 5,
+      "comment": "Synthetic test",
+      "at": "2026-11-29T19:47:40.728Z"
+    }
+  }
+}</pre><h3>15. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings/2",
+  "tenant": "B",
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "confirmed_by_customer",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.720Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.724Z",
+        "note": "Test"
+      },
+      {
+        "status": "confirmed_by_customer",
+        "at": "2026-11-29T19:47:40.728Z",
+        "note": "Synthetic test"
+      }
+    ],
+    "review": {
+      "rating": 5,
+      "comment": "Synthetic test",
+      "at": "2026-11-29T19:47:40.728Z"
+    }
+  }
+}</pre><h3>16. Tenant A: GET /bookings/2 - HTTP 404</h3><pre>{
+  "method": "GET",
+  "path": "/bookings/2",
+  "tenant": "A",
+  "status": 404,
+  "response": {
+    "error": "booking not found"
+  }
+}</pre><h3>17. Tenant A: POST /bookings/2/advance - HTTP 404</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/advance",
+  "tenant": "A",
+  "body": {
+    "note": "unauthorized"
+  },
+  "status": 404,
+  "response": {
+    "error": "booking not found"
+  }
+}</pre><h3>18. Tenant A: POST /bookings/2/review - HTTP 404</h3><pre>{
+  "method": "POST",
+  "path": "/bookings/2/review",
+  "tenant": "A",
+  "body": {
+    "rating": 5,
+    "comment": "unauthorized"
+  },
+  "status": 404,
+  "response": {
+    "error": "booking not found"
+  }
+}</pre><h3>19. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings/2",
+  "tenant": "B",
+  "status": 200,
+  "response": {
+    "id": 2,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 1",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.661Z",
+    "status": "confirmed_by_customer",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.661Z",
+        "note": "Booking received and checked."
+      },
+      {
+        "status": "working_on_it",
+        "at": "2026-11-29T19:47:40.711Z",
+        "note": "Test"
+      },
+      {
+        "status": "completed",
+        "at": "2026-11-29T19:47:40.716Z",
+        "note": "Test"
+      },
+      {
+        "status": "finished",
+        "at": "2026-11-29T19:47:40.720Z",
+        "note": "Test"
+      },
+      {
+        "status": "ready_for_pickup",
+        "at": "2026-11-29T19:47:40.724Z",
+        "note": "Test"
+      },
+      {
+        "status": "confirmed_by_customer",
+        "at": "2026-11-29T19:47:40.728Z",
+        "note": "Synthetic test"
+      }
+    ],
+    "review": {
+      "rating": 5,
+      "comment": "Synthetic test",
+      "at": "2026-11-29T19:47:40.728Z"
+    }
+  }
+}</pre><h3>20. Tenant A: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "A",
+  "body": {
+    "service": "Synthetic service 2",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 3,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 2",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.752Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.752Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>21. Tenant A: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "A",
+  "body": {
+    "service": "Synthetic service 3",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 4,
+    "tenantId": "tenant-a",
+    "service": "Synthetic service 3",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.755Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.755Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>22. Tenant A: POST /bookings - HTTP 429</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "A",
+  "body": {
+    "service": "Synthetic service 4",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 429,
+  "response": {
+    "error": "daily booking limit reached for your plan",
+    "plan": "free",
+    "dailyBookingLimit": 3,
+    "usedToday": 3
+  }
+}</pre><h3>23. Tenant A: GET /me - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/me",
+  "tenant": "A",
+  "status": 200,
+  "response": {
+    "tenantId": "tenant-a",
+    "name": "Glow Hair Studio (Tenant A)",
+    "plan": "free",
+    "dailyBookingLimit": 3,
+    "usedToday": 3
+  }
+}</pre><h3>24. Tenant B: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "B",
+  "body": {
+    "service": "Synthetic service 2",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 5,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 2",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.768Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.768Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>25. Tenant B: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "B",
+  "body": {
+    "service": "Synthetic service 3",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 6,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 3",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.771Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.771Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>26. Tenant B: POST /bookings - HTTP 201</h3><pre>{
+  "method": "POST",
+  "path": "/bookings",
+  "tenant": "B",
+  "body": {
+    "service": "Synthetic service 4",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00"
+  },
+  "status": 201,
+  "response": {
+    "id": 7,
+    "tenantId": "tenant-b",
+    "service": "Synthetic service 4",
+    "customer": "Test customer",
+    "slot": "2026-12-10T10:00",
+    "createdOn": "2026-11-29",
+    "createdAt": "2026-11-29T19:47:40.774Z",
+    "status": "checked",
+    "history": [
+      {
+        "status": "checked",
+        "at": "2026-11-29T19:47:40.774Z",
+        "note": "Booking received and checked."
+      }
+    ],
+    "review": null
+  }
+}</pre><h3>27. Tenant B: GET /me - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/me",
+  "tenant": "B",
+  "status": 200,
+  "response": {
+    "tenantId": "tenant-b",
+    "name": "FixIt Repair Shop (Tenant B)",
+    "plan": "pro",
+    "dailyBookingLimit": 10,
+    "usedToday": 4
+  }
+}</pre><h3>28. Tenant A: GET /bookings - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings",
+  "tenant": "A",
+  "status": 200,
+  "response": [
+    {
+      "id": 1,
+      "tenantId": "tenant-a",
+      "service": "Synthetic service 1",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.639Z",
+      "status": "confirmed_by_customer",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.639Z",
+          "note": "Booking received and checked."
+        },
+        {
+          "status": "working_on_it",
+          "at": "2026-11-29T19:47:40.677Z",
+          "note": "Test"
+        },
+        {
+          "status": "completed",
+          "at": "2026-11-29T19:47:40.684Z",
+          "note": "Test"
+        },
+        {
+          "status": "finished",
+          "at": "2026-11-29T19:47:40.690Z",
+          "note": "Test"
+        },
+        {
+          "status": "ready_for_pickup",
+          "at": "2026-11-29T19:47:40.695Z",
+          "note": "Test"
+        },
+        {
+          "status": "confirmed_by_customer",
+          "at": "2026-11-29T19:47:40.701Z",
+          "note": "Synthetic test"
+        }
+      ],
+      "review": {
+        "rating": 5,
+        "comment": "Synthetic test",
+        "at": "2026-11-29T19:47:40.701Z"
+      }
+    },
+    {
+      "id": 3,
+      "tenantId": "tenant-a",
+      "service": "Synthetic service 2",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.752Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.752Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    },
+    {
+      "id": 4,
+      "tenantId": "tenant-a",
+      "service": "Synthetic service 3",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.755Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.755Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  ]
+}</pre><h3>29. Tenant B: GET /bookings - HTTP 200</h3><pre>{
+  "method": "GET",
+  "path": "/bookings",
+  "tenant": "B",
+  "status": 200,
+  "response": [
+    {
+      "id": 2,
+      "tenantId": "tenant-b",
+      "service": "Synthetic service 1",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.661Z",
+      "status": "confirmed_by_customer",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.661Z",
+          "note": "Booking received and checked."
+        },
+        {
+          "status": "working_on_it",
+          "at": "2026-11-29T19:47:40.711Z",
+          "note": "Test"
+        },
+        {
+          "status": "completed",
+          "at": "2026-11-29T19:47:40.716Z",
+          "note": "Test"
+        },
+        {
+          "status": "finished",
+          "at": "2026-11-29T19:47:40.720Z",
+          "note": "Test"
+        },
+        {
+          "status": "ready_for_pickup",
+          "at": "2026-11-29T19:47:40.724Z",
+          "note": "Test"
+        },
+        {
+          "status": "confirmed_by_customer",
+          "at": "2026-11-29T19:47:40.728Z",
+          "note": "Synthetic test"
+        }
+      ],
+      "review": {
+        "rating": 5,
+        "comment": "Synthetic test",
+        "at": "2026-11-29T19:47:40.728Z"
+      }
+    },
+    {
+      "id": 5,
+      "tenantId": "tenant-b",
+      "service": "Synthetic service 2",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.768Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.768Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    },
+    {
+      "id": 6,
+      "tenantId": "tenant-b",
+      "service": "Synthetic service 3",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.771Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.771Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    },
+    {
+      "id": 7,
+      "tenantId": "tenant-b",
+      "service": "Synthetic service 4",
+      "customer": "Test customer",
+      "slot": "2026-12-10T10:00",
+      "createdOn": "2026-11-29",
+      "createdAt": "2026-11-29T19:47:40.774Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-11-29T19:47:40.774Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  ]
+}</pre>
+<h2>Changes and limitations</h2><p>I added a job history and customer review step to the booking workflow. The application remains a local demonstration with preconfigured test tokens and temporary storage. The saved acceptance run used an existing Docker image. A new source build and a new full rerun on 30 November could not be completed because Docker access was denied and the local application was stopped.</p></html>
