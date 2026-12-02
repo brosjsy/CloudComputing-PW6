@@ -1,0 +1,168 @@
+== Build image from source ==
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+Sending build context to Docker daemon  156.7kB
+Step 1/14 : FROM node:22-alpine
+ ---> 1314fb30ec37
+Step 2/14 : WORKDIR /app
+ ---> Using cache
+ ---> 281ef93f0711
+Step 3/14 : COPY package.json package-lock.json ./
+ ---> Using cache
+ ---> b64be7d40794
+Step 4/14 : RUN npm ci --omit=dev   && node --disable-warning=ExperimentalWarning -e "require('node:sqlite')"
+ ---> Using cache
+ ---> 74558d64596e
+Step 5/14 : COPY src ./src
+ ---> Using cache
+ ---> d72b858d8c0a
+Step 6/14 : COPY public ./public
+ ---> Using cache
+ ---> cc51486cdd6c
+Step 7/14 : COPY scripts/sqlite-snapshot.js ./scripts/sqlite-snapshot.js
+ ---> Using cache
+ ---> 013aeb0a683d
+Step 8/14 : ENV PORT=3000
+ ---> Using cache
+ ---> 1003cb265c46
+Step 9/14 : ENV DATA_PATH=/data/bookings.db
+ ---> Using cache
+ ---> 7b83be9f490e
+Step 10/14 : ENV NODE_OPTIONS=--disable-warning=ExperimentalWarning
+ ---> Using cache
+ ---> fe27bafe57ed
+Step 11/14 : RUN mkdir -p /data
+ ---> Using cache
+ ---> 141503efa441
+Step 12/14 : VOLUME /data
+ ---> Using cache
+ ---> e806b9acedeb
+Step 13/14 : EXPOSE 3000
+ ---> Using cache
+ ---> efd78a7921c3
+Step 14/14 : CMD ["node", "src/server.js"]
+ ---> Running in 1b68d51c8ea3
+ ---> Removed intermediate container 1b68d51c8ea3
+ ---> c023647df6c5
+Successfully built c023647df6c5
+Successfully tagged booking-saas:pw78
+== Start on a fresh volume booking-pw78 ==
+STARTED volume=booking-pw78 image=booking-saas:pw78 url=http://127.0.0.1:3000
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=0
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=0/10 stored=0
+  (no bookings)
+== Create 5 records through the API (Tenant B) ==
+Created #1 Phone screen repair / John Smith slot=2026-12-04T09:00 -> HTTP 201
+Created #2 Battery replacement / Maria Lopez slot=2026-12-04T10:30 -> HTTP 201
+Created #3 Laptop keyboard / Alex Kim slot=2026-12-04T12:00 -> HTTP 201
+Created #4 Charging port / Sam Patel slot=2026-12-04T14:00 -> HTTP 201
+Created #5 Water damage diagnostic / Riley Chen slot=2026-12-04T16:00 -> HTTP 201
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=5
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=5/10 stored=5
+  #1  checked                  Phone screen repair — John Smith — 2026-12-04T09:00
+  #2  checked                  Battery replacement — Maria Lopez — 2026-12-04T10:30
+  #3  checked                  Laptop keyboard — Alex Kim — 2026-12-04T12:00
+  #4  checked                  Charging port — Sam Patel — 2026-12-04T14:00
+  #5  checked                  Water damage diagnostic — Riley Chen — 2026-12-04T16:00
+---- screenshot: after-five ----
+captured after-five rows 5
+---- captured after-five ----
+== Back up the working database to ./backups ==
+SNAPSHOT_TIMESTAMP=2026-12-02T15:09:05.153Z
+RECORD_COUNT=5
+BACKUP_FILE=/workspace/backups/bookings-20261202T150905Z.db
+Snapshot file kept outside the volume: /workspace/backups/bookings-20261202T150905Z.db
+== Create 2 records after the snapshot ==
+Created #6 Camera lens / Noah Brown slot=2026-12-05T09:00 -> HTTP 201
+Created #7 Speaker repair / Emma Davis slot=2026-12-05T11:00 -> HTTP 201
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=7
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=7/10 stored=7
+  #1  checked                  Phone screen repair — John Smith — 2026-12-04T09:00
+  #2  checked                  Battery replacement — Maria Lopez — 2026-12-04T10:30
+  #3  checked                  Laptop keyboard — Alex Kim — 2026-12-04T12:00
+  #4  checked                  Charging port — Sam Patel — 2026-12-04T14:00
+  #5  checked                  Water damage diagnostic — Riley Chen — 2026-12-04T16:00
+  #6  checked                  Camera lens — Noah Brown — 2026-12-05T09:00
+  #7  checked                  Speaker repair — Emma Davis — 2026-12-05T11:00
+---- screenshot: after-seven ----
+captured after-seven rows 7
+---- captured after-seven ----
+== Simulate loss of the working store ==
+FAILURE_START=2026-12-02T15:09:07.283Z
+EMPTY_VOLUME=booking-pw78-empty-20261202T150901Z
+FAILURE_READY=2026-12-02T15:09:08.100Z
+The running container is mounted on booking-pw78-empty-20261202T150901Z, which started empty.
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=0
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=0/10 stored=0
+  (no bookings)
+---- screenshot: after-failure ----
+captured after-failure rows 0
+---- captured after-failure ----
+EMPTY_OK bookings=0
+== Discard the detached working volume booking-pw78 ==
+booking-pw78
+OLD_VOLUME_REMOVED=2026-12-02T15:09:09.978Z
+DRIVER    VOLUME NAME
+local     booking-pw78-empty-20261202T150901Z
+local     booking-saas_booking-data
+== Restore the host backup onto a new volume ==
+RESTORE_COPIED=2026-12-02T15:09:10.345Z
+RESTORED_VOLUME=booking-pw78-restored-20261202T150901Z
+RESTORED_FROM=/workspace/backups/bookings-20261202T150905Z.db
+RESTORE_READY=2026-12-02T15:09:10.991Z
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=5
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=5/10 stored=5
+  #1  checked                  Phone screen repair — John Smith — 2026-12-04T09:00
+  #2  checked                  Battery replacement — Maria Lopez — 2026-12-04T10:30
+  #3  checked                  Laptop keyboard — Alex Kim — 2026-12-04T12:00
+  #4  checked                  Charging port — Sam Patel — 2026-12-04T14:00
+  #5  checked                  Water damage diagnostic — Riley Chen — 2026-12-04T16:00
+MATCH_OK restored=5 post_backup_absent=2
+  kept #1 Phone screen repair / John Smith
+  kept #2 Battery replacement / Maria Lopez
+  kept #3 Laptop keyboard / Alex Kim
+  kept #4 Charging port / Sam Patel
+  kept #5 Water damage diagnostic / Riley Chen
+  absent #6 Camera lens / Noah Brown
+  absent #7 Speaker repair / Emma Davis
+---- screenshot: after-five-restored ----
+captured after-five-restored rows 5
+---- captured after-five-restored ----
+== Create one new record and read it back ==
+Created #6 Watch battery / Chris Nguyen slot=2026-12-05T15:00 -> HTTP 201
+Read back #6 Watch battery / Chris Nguyen slot=2026-12-05T15:00 -> HTTP 200 MATCH
+RECOVERY_VERIFIED=2026-12-02T15:09:13.145Z
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=6
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=6/10 stored=6
+  #1  checked                  Phone screen repair — John Smith — 2026-12-04T09:00
+  #2  checked                  Battery replacement — Maria Lopez — 2026-12-04T10:30
+  #3  checked                  Laptop keyboard — Alex Kim — 2026-12-04T12:00
+  #4  checked                  Charging port — Sam Patel — 2026-12-04T14:00
+  #5  checked                  Water damage diagnostic — Riley Chen — 2026-12-04T16:00
+  #6  checked                  Watch battery — Chris Nguyen — 2026-12-05T15:00
+RECOVERY_TIME_SECONDS=5.862
+DATA_LOSS_WINDOW_SECONDS=2.13
+RECORDS_LOST=2
+RTO_MET=true
+RPO_MET=true
+EXPERIMENT_JSON=/workspace/evidence/pw78/experiment.json
+---- screenshot: after-new-record ----
+captured after-new-record rows 6
+---- captured after-new-record ----
+== PW7–8 experiment finished ==
+Evidence: /workspace/evidence/pw78/experiment.json
+SCRIPT_EXIT:0

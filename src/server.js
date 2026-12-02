@@ -5,8 +5,10 @@ const {
   PLAN_LIMITS,
   STATUS_FLOW,
   STATUS_LABELS,
+  DATA_PATH,
   countBookingsToday,
-  createBooking,
+  countAllBookings,
+  tryCreateBooking,
   listBookings,
   findBookingById,
   advanceBooking,
@@ -34,7 +36,15 @@ function identifyTenant(req, res, next) {
   next();
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    storage: 'sqlite',
+    persistent: true,
+    dataFile: DATA_PATH,
+    bookings: countAllBookings(),
+  });
+});
 
 app.get('/api/status-flow', (req, res) => {
   res.json({ flow: STATUS_FLOW, labels: STATUS_LABELS });
@@ -64,19 +74,22 @@ app.post('/api/bookings', identifyTenant, (req, res) => {
   }
 
   const plan = PLAN_LIMITS[req.tenant.plan];
-  const usedToday = countBookingsToday(req.tenant.tenantId);
+  const result = tryCreateBooking(req.tenant.tenantId, plan.dailyBookingLimit, {
+    service,
+    customer,
+    slot,
+  });
 
-  if (usedToday >= plan.dailyBookingLimit) {
+  if (result.error === 'limit') {
     return res.status(429).json({
       error: 'daily booking limit reached for your plan',
       plan: req.tenant.plan,
       dailyBookingLimit: plan.dailyBookingLimit,
-      usedToday,
+      usedToday: result.usedToday,
     });
   }
 
-  const record = createBooking(req.tenant.tenantId, { service, customer, slot });
-  res.status(201).json(record);
+  res.status(201).json(result.record);
 });
 
 // Fetch a single booking by id, scoped to the caller's tenant.
@@ -130,6 +143,7 @@ app.post('/api/bookings/:id/review', identifyTenant, (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Booking SaaS listening on port ${PORT}`);
+  console.log(`SQLite data file: ${DATA_PATH} (${countAllBookings()} bookings)`);
 });

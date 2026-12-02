@@ -1,0 +1,137 @@
+[
+  {
+    "phase": "before",
+    "status": 201,
+    "request": {
+      "service": "Phone screen repair",
+      "customer": "John Smith",
+      "slot": "2026-12-04T09:00"
+    },
+    "response": {
+      "id": 1,
+      "tenantId": "tenant-b",
+      "service": "Phone screen repair",
+      "customer": "John Smith",
+      "slot": "2026-12-04T09:00",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:02.926Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:02.926Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  },
+  {
+    "phase": "before",
+    "status": 201,
+    "request": {
+      "service": "Battery replacement",
+      "customer": "Maria Lopez",
+      "slot": "2026-12-04T10:30"
+    },
+    "response": {
+      "id": 2,
+      "tenantId": "tenant-b",
+      "service": "Battery replacement",
+      "customer": "Maria Lopez",
+      "slot": "2026-12-04T10:30",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:02.935Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:02.935Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  },
+  {
+    "phase": "before",
+    "status": 201,
+    "request": {
+      "service": "Laptop keyboard",
+      "customer": "Alex Kim",
+      "slot": "2026-12-04T12:00"
+    },
+    "response": {
+      "id": 3,
+      "tenantId": "tenant-b",
+      "service": "Laptop keyboard",
+      "customer": "Alex Kim",
+      "slot": "2026-12-04T12:00",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:02.940Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:02.940Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  },
+  {
+    "phase": "before",
+    "status": 201,
+    "request": {
+      "service": "Charging port",
+      "customer": "Sam Patel",
+      "slot": "2026-12-04T14:00"
+    },
+    "response": {
+      "id": 4,
+      "tenantId": "tenant-b",
+      "service": "Charging port",
+      "customer": "Sam Patel",
+      "slot": "2026-12-04T14:00",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:02.943Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:02.943Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  },
+  {
+    "phase": "before",
+    "status": 201,
+    "request": {
+      "service": "Water damage diagnostic",
+      "customer": "Riley Chen",
+      "slot": "2026-12-04T16:00"
+    },
+    "response": {
+      "id": 5,
+      "tenantId": "tenant-b",
+      "service": "Water damage diagnostic",
+      "customer": "Riley Chen",
+      "slot": "2026-12-04T16:00",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:02.947Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:02.947Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  }
+]

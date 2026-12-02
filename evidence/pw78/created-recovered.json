@@ -1,0 +1,29 @@
+[
+  {
+    "phase": "recovered",
+    "status": 201,
+    "request": {
+      "service": "Watch battery",
+      "customer": "Chris Nguyen",
+      "slot": "2026-12-05T15:00"
+    },
+    "response": {
+      "id": 6,
+      "tenantId": "tenant-b",
+      "service": "Watch battery",
+      "customer": "Chris Nguyen",
+      "slot": "2026-12-05T15:00",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:09:13.084Z",
+      "status": "checked",
+      "history": [
+        {
+          "status": "checked",
+          "at": "2026-12-02T15:09:13.084Z",
+          "note": "Booking received and checked."
+        }
+      ],
+      "review": null
+    }
+  }
+]

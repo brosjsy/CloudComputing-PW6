@@ -1,0 +1,172 @@
+{
+  "at": "2026-12-02T15:09:05.367Z",
+  "health": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "storage": "sqlite",
+      "persistent": true,
+      "dataFile": "/data/bookings.db",
+      "bookings": 7
+    }
+  },
+  "A": {
+    "me": {
+      "status": 200,
+      "body": {
+        "tenantId": "tenant-a",
+        "name": "Glow Hair Studio (Tenant A)",
+        "plan": "free",
+        "dailyBookingLimit": 3,
+        "usedToday": 0
+      }
+    },
+    "bookings": {
+      "status": 200,
+      "body": []
+    }
+  },
+  "B": {
+    "me": {
+      "status": 200,
+      "body": {
+        "tenantId": "tenant-b",
+        "name": "FixIt Repair Shop (Tenant B)",
+        "plan": "pro",
+        "dailyBookingLimit": 10,
+        "usedToday": 7
+      }
+    },
+    "bookings": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "tenantId": "tenant-b",
+          "service": "Phone screen repair",
+          "customer": "John Smith",
+          "slot": "2026-12-04T09:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:02.926Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:02.926Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 2,
+          "tenantId": "tenant-b",
+          "service": "Battery replacement",
+          "customer": "Maria Lopez",
+          "slot": "2026-12-04T10:30",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:02.935Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:02.935Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 3,
+          "tenantId": "tenant-b",
+          "service": "Laptop keyboard",
+          "customer": "Alex Kim",
+          "slot": "2026-12-04T12:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:02.940Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:02.940Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 4,
+          "tenantId": "tenant-b",
+          "service": "Charging port",
+          "customer": "Sam Patel",
+          "slot": "2026-12-04T14:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:02.943Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:02.943Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 5,
+          "tenantId": "tenant-b",
+          "service": "Water damage diagnostic",
+          "customer": "Riley Chen",
+          "slot": "2026-12-04T16:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:02.947Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:02.947Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 6,
+          "tenantId": "tenant-b",
+          "service": "Camera lens",
+          "customer": "Noah Brown",
+          "slot": "2026-12-05T09:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:05.250Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:05.250Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        },
+        {
+          "id": 7,
+          "tenantId": "tenant-b",
+          "service": "Speaker repair",
+          "customer": "Emma Davis",
+          "slot": "2026-12-05T11:00",
+          "createdOn": "2026-12-02",
+          "createdAt": "2026-12-02T15:09:05.260Z",
+          "status": "checked",
+          "history": [
+            {
+              "status": "checked",
+              "at": "2026-12-02T15:09:05.260Z",
+              "note": "Booking received and checked."
+            }
+          ],
+          "review": null
+        }
+      ]
+    }
+  }
+}

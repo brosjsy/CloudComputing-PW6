@@ -1,5 +1,45 @@
 [
   {
+    "method": "GET",
+    "path": "/me",
+    "tenant": "A",
+    "status": 200,
+    "response": {
+      "tenantId": "tenant-a",
+      "name": "Glow Hair Studio (Tenant A)",
+      "plan": "free",
+      "dailyBookingLimit": 3,
+      "usedToday": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/me",
+    "tenant": "B",
+    "status": 200,
+    "response": {
+      "tenantId": "tenant-b",
+      "name": "FixIt Repair Shop (Tenant B)",
+      "plan": "pro",
+      "dailyBookingLimit": 10,
+      "usedToday": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/bookings",
+    "tenant": "A",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "GET",
+    "path": "/bookings",
+    "tenant": "B",
+    "status": 200,
+    "response": []
+  },
+  {
     "method": "POST",
     "path": "/bookings",
     "tenant": "A",
@@ -15,13 +55,13 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         }
       ],
@@ -44,13 +84,13 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         }
       ],
@@ -68,13 +108,13 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         }
       ],
@@ -95,18 +135,18 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "working_on_it",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
+          "at": "2026-12-02T15:07:34.025Z",
           "note": "Test"
         }
       ],
@@ -127,23 +167,23 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "completed",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
+          "at": "2026-12-02T15:07:34.025Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.684Z",
+          "at": "2026-12-02T15:07:34.028Z",
           "note": "Test"
         }
       ],
@@ -164,28 +204,28 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "finished",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
+          "at": "2026-12-02T15:07:34.025Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.684Z",
+          "at": "2026-12-02T15:07:34.028Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.690Z",
+          "at": "2026-12-02T15:07:34.032Z",
           "note": "Test"
         }
       ],
@@ -206,33 +246,33 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "ready_for_pickup",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
+          "at": "2026-12-02T15:07:34.025Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.684Z",
+          "at": "2026-12-02T15:07:34.028Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.690Z",
+          "at": "2026-12-02T15:07:34.032Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.695Z",
+          "at": "2026-12-02T15:07:34.034Z",
           "note": "Test"
         }
       ],
@@ -254,45 +294,45 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.015Z",
       "status": "confirmed_by_customer",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
+          "at": "2026-12-02T15:07:34.015Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
+          "at": "2026-12-02T15:07:34.025Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.684Z",
+          "at": "2026-12-02T15:07:34.028Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.690Z",
+          "at": "2026-12-02T15:07:34.032Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.695Z",
+          "at": "2026-12-02T15:07:34.034Z",
           "note": "Test"
         },
         {
           "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.701Z",
+          "at": "2026-12-02T15:07:34.036Z",
           "note": "Synthetic test"
         }
       ],
       "review": {
         "rating": 5,
         "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.701Z"
+        "at": "2026-12-02T15:07:34.036Z"
       }
     }
   },
@@ -307,13 +347,13 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         }
       ],
@@ -334,18 +374,18 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "working_on_it",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         }
       ],
@@ -366,23 +406,23 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "completed",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         }
       ],
@@ -403,28 +443,28 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "finished",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
+          "at": "2026-12-02T15:07:34.043Z",
           "note": "Test"
         }
       ],
@@ -445,33 +485,33 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "ready_for_pickup",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
+          "at": "2026-12-02T15:07:34.043Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.724Z",
+          "at": "2026-12-02T15:07:34.045Z",
           "note": "Test"
         }
       ],
@@ -493,45 +533,45 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "confirmed_by_customer",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
+          "at": "2026-12-02T15:07:34.043Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.724Z",
+          "at": "2026-12-02T15:07:34.045Z",
           "note": "Test"
         },
         {
           "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.728Z",
+          "at": "2026-12-02T15:07:34.047Z",
           "note": "Synthetic test"
         }
       ],
       "review": {
         "rating": 5,
         "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.728Z"
+        "at": "2026-12-02T15:07:34.047Z"
       }
     }
   },
@@ -546,45 +586,45 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "confirmed_by_customer",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
+          "at": "2026-12-02T15:07:34.043Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.724Z",
+          "at": "2026-12-02T15:07:34.045Z",
           "note": "Test"
         },
         {
           "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.728Z",
+          "at": "2026-12-02T15:07:34.047Z",
           "note": "Synthetic test"
         }
       ],
       "review": {
         "rating": 5,
         "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.728Z"
+        "at": "2026-12-02T15:07:34.047Z"
       }
     }
   },
@@ -633,45 +673,45 @@
       "service": "Synthetic service 1",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.019Z",
       "status": "confirmed_by_customer",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
+          "at": "2026-12-02T15:07:34.019Z",
           "note": "Booking received and checked."
         },
         {
           "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
+          "at": "2026-12-02T15:07:34.040Z",
           "note": "Test"
         },
         {
           "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
+          "at": "2026-12-02T15:07:34.042Z",
           "note": "Test"
         },
         {
           "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
+          "at": "2026-12-02T15:07:34.043Z",
           "note": "Test"
         },
         {
           "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.724Z",
+          "at": "2026-12-02T15:07:34.045Z",
           "note": "Test"
         },
         {
           "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.728Z",
+          "at": "2026-12-02T15:07:34.047Z",
           "note": "Synthetic test"
         }
       ],
       "review": {
         "rating": 5,
         "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.728Z"
+        "at": "2026-12-02T15:07:34.047Z"
       }
     }
   },
@@ -691,13 +731,13 @@
       "service": "Synthetic service 2",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.752Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.054Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.752Z",
+          "at": "2026-12-02T15:07:34.054Z",
           "note": "Booking received and checked."
         }
       ],
@@ -720,13 +760,13 @@
       "service": "Synthetic service 3",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.755Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.056Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.755Z",
+          "at": "2026-12-02T15:07:34.056Z",
           "note": "Booking received and checked."
         }
       ],
@@ -779,13 +819,13 @@
       "service": "Synthetic service 2",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.768Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.060Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.768Z",
+          "at": "2026-12-02T15:07:34.060Z",
           "note": "Booking received and checked."
         }
       ],
@@ -808,13 +848,13 @@
       "service": "Synthetic service 3",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.771Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.061Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.771Z",
+          "at": "2026-12-02T15:07:34.061Z",
           "note": "Booking received and checked."
         }
       ],
@@ -837,13 +877,13 @@
       "service": "Synthetic service 4",
       "customer": "Test customer",
       "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.774Z",
+      "createdOn": "2026-12-02",
+      "createdAt": "2026-12-02T15:07:34.063Z",
       "status": "checked",
       "history": [
         {
           "status": "checked",
-          "at": "2026-11-29T19:47:40.774Z",
+          "at": "2026-12-02T15:07:34.063Z",
           "note": "Booking received and checked."
         }
       ],
@@ -875,45 +915,45 @@
         "service": "Synthetic service 1",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.639Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.015Z",
         "status": "confirmed_by_customer",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.639Z",
+            "at": "2026-12-02T15:07:34.015Z",
             "note": "Booking received and checked."
           },
           {
             "status": "working_on_it",
-            "at": "2026-11-29T19:47:40.677Z",
+            "at": "2026-12-02T15:07:34.025Z",
             "note": "Test"
           },
           {
             "status": "completed",
-            "at": "2026-11-29T19:47:40.684Z",
+            "at": "2026-12-02T15:07:34.028Z",
             "note": "Test"
           },
           {
             "status": "finished",
-            "at": "2026-11-29T19:47:40.690Z",
+            "at": "2026-12-02T15:07:34.032Z",
             "note": "Test"
           },
           {
             "status": "ready_for_pickup",
-            "at": "2026-11-29T19:47:40.695Z",
+            "at": "2026-12-02T15:07:34.034Z",
             "note": "Test"
           },
           {
             "status": "confirmed_by_customer",
-            "at": "2026-11-29T19:47:40.701Z",
+            "at": "2026-12-02T15:07:34.036Z",
             "note": "Synthetic test"
           }
         ],
         "review": {
           "rating": 5,
           "comment": "Synthetic test",
-          "at": "2026-11-29T19:47:40.701Z"
+          "at": "2026-12-02T15:07:34.036Z"
         }
       },
       {
@@ -922,13 +962,13 @@
         "service": "Synthetic service 2",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.752Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.054Z",
         "status": "checked",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.752Z",
+            "at": "2026-12-02T15:07:34.054Z",
             "note": "Booking received and checked."
           }
         ],
@@ -940,13 +980,13 @@
         "service": "Synthetic service 3",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.755Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.056Z",
         "status": "checked",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.755Z",
+            "at": "2026-12-02T15:07:34.056Z",
             "note": "Booking received and checked."
           }
         ],
@@ -966,45 +1006,45 @@
         "service": "Synthetic service 1",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.661Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.019Z",
         "status": "confirmed_by_customer",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.661Z",
+            "at": "2026-12-02T15:07:34.019Z",
             "note": "Booking received and checked."
           },
           {
             "status": "working_on_it",
-            "at": "2026-11-29T19:47:40.711Z",
+            "at": "2026-12-02T15:07:34.040Z",
             "note": "Test"
           },
           {
             "status": "completed",
-            "at": "2026-11-29T19:47:40.716Z",
+            "at": "2026-12-02T15:07:34.042Z",
             "note": "Test"
           },
           {
             "status": "finished",
-            "at": "2026-11-29T19:47:40.720Z",
+            "at": "2026-12-02T15:07:34.043Z",
             "note": "Test"
           },
           {
             "status": "ready_for_pickup",
-            "at": "2026-11-29T19:47:40.724Z",
+            "at": "2026-12-02T15:07:34.045Z",
             "note": "Test"
           },
           {
             "status": "confirmed_by_customer",
-            "at": "2026-11-29T19:47:40.728Z",
+            "at": "2026-12-02T15:07:34.047Z",
             "note": "Synthetic test"
           }
         ],
         "review": {
           "rating": 5,
           "comment": "Synthetic test",
-          "at": "2026-11-29T19:47:40.728Z"
+          "at": "2026-12-02T15:07:34.047Z"
         }
       },
       {
@@ -1013,13 +1053,13 @@
         "service": "Synthetic service 2",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.768Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.060Z",
         "status": "checked",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.768Z",
+            "at": "2026-12-02T15:07:34.060Z",
             "note": "Booking received and checked."
           }
         ],
@@ -1031,13 +1071,13 @@
         "service": "Synthetic service 3",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.771Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.061Z",
         "status": "checked",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.771Z",
+            "at": "2026-12-02T15:07:34.061Z",
             "note": "Booking received and checked."
           }
         ],
@@ -1049,13 +1089,13 @@
         "service": "Synthetic service 4",
         "customer": "Test customer",
         "slot": "2026-12-10T10:00",
-        "createdOn": "2026-11-29",
-        "createdAt": "2026-11-29T19:47:40.774Z",
+        "createdOn": "2026-12-02",
+        "createdAt": "2026-12-02T15:07:34.063Z",
         "status": "checked",
         "history": [
           {
             "status": "checked",
-            "at": "2026-11-29T19:47:40.774Z",
+            "at": "2026-12-02T15:07:34.063Z",
             "note": "Booking received and checked."
           }
         ],

@@ -1,0 +1,9 @@
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=5
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=5/10 stored=5
+  #1  checked                  Phone screen repair — John Smith — 2026-12-04T09:00
+  #2  checked                  Battery replacement — Maria Lopez — 2026-12-04T10:30
+  #3  checked                  Laptop keyboard — Alex Kim — 2026-12-04T12:00
+  #4  checked                  Charging port — Sam Patel — 2026-12-04T14:00
+  #5  checked                  Water damage diagnostic — Riley Chen — 2026-12-04T16:00

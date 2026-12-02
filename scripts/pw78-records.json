@@ -1,0 +1,18 @@
+{
+  "before": [
+    { "service": "Phone screen repair", "customer": "John Smith", "slot": "2026-12-04T09:00" },
+    { "service": "Battery replacement", "customer": "Maria Lopez", "slot": "2026-12-04T10:30" },
+    { "service": "Laptop keyboard", "customer": "Alex Kim", "slot": "2026-12-04T12:00" },
+    { "service": "Charging port", "customer": "Sam Patel", "slot": "2026-12-04T14:00" },
+    { "service": "Water damage diagnostic", "customer": "Riley Chen", "slot": "2026-12-04T16:00" }
+  ],
+  "after": [
+    { "service": "Camera lens", "customer": "Noah Brown", "slot": "2026-12-05T09:00" },
+    { "service": "Speaker repair", "customer": "Emma Davis", "slot": "2026-12-05T11:00" }
+  ],
+  "recoveredNew": {
+    "service": "Watch battery",
+    "customer": "Chris Nguyen",
+    "slot": "2026-12-05T15:00"
+  }
+}

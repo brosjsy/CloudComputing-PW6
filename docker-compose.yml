@@ -1,0 +1,30 @@
+name: booking-saas
+
+services:
+  booking:
+    build: .
+    image: booking-saas:pw78
+    container_name: booking-saas
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DATA_PATH: /data/bookings.db
+      NODE_OPTIONS: --disable-warning=ExperimentalWarning
+    volumes:
+      - booking-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  booking-data:
