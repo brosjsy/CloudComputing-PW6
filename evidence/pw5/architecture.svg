@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="280" viewBox="0 0 920 280">
+  <style>
+    .box { fill: #ffffff; stroke: #334155; stroke-width: 2; }
+    .app { fill: #eef2ff; stroke: #4f46e5; stroke-width: 2; }
+    .store { fill: #ecfdf5; stroke: #059669; stroke-width: 2; }
+    .label { font: 600 16px Arial, sans-serif; fill: #0f172a; }
+    .sub { font: 13px Arial, sans-serif; fill: #334155; }
+    .arrow { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect class="box" x="20" y="36" width="230" height="72" rx="10"/>
+  <text class="label" x="135" y="66" text-anchor="middle">Tenant A: hair studio</text>
+  <text class="sub" x="135" y="88" text-anchor="middle">A token</text>
+  <rect class="box" x="20" y="168" width="230" height="72" rx="10"/>
+  <text class="label" x="135" y="198" text-anchor="middle">Tenant B: repair shop</text>
+  <text class="sub" x="135" y="220" text-anchor="middle">B token</text>
+  <rect class="app" x="360" y="96" width="230" height="88" rx="10"/>
+  <text class="label" x="475" y="130" text-anchor="middle">Shared booking</text>
+  <text class="label" x="475" y="152" text-anchor="middle">application</text>
+  <rect class="store" x="680" y="96" width="220" height="88" rx="10"/>
+  <text class="label" x="790" y="130" text-anchor="middle">Shared storage</text>
+  <text class="sub" x="790" y="154" text-anchor="middle">records tagged by tenant</text>
+  <path class="arrow" d="M250 72 H330 L360 120"/>
+  <path class="arrow" d="M250 204 H330 L360 160"/>
+  <path class="arrow" d="M590 140 H680"/>
+</svg>

@@ -1,0 +1,8 @@
+MATCH_OK restored=5 post_backup_absent=2
+  kept #1 Phone screen repair / John Smith
+  kept #2 Battery replacement / Maria Lopez
+  kept #3 Laptop keyboard / Alex Kim
+  kept #4 Charging port / Sam Patel
+  kept #5 Water damage diagnostic / Riley Chen
+  absent #6 Camera lens / Noah Brown
+  absent #7 Speaker repair / Emma Davis

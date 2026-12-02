@@ -1,0 +1,5 @@
+health HTTP 200 storage=sqlite file=/data/bookings.db bookings=0
+Tenant A (tenant-a) plan=free usedToday=0/3 stored=0
+  (no bookings)
+Tenant B (tenant-b) plan=pro usedToday=0/10 stored=0
+  (no bookings)

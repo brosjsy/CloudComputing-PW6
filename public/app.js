@@ -1,6 +1,6 @@
 const TENANTS = [
-  { key: 'a', label: 'Glow Hair Studio', sub: 'Tenant A', avatar: '💇', token: 'tok_A_f7e2c1', cls: 'tenant-a' },
-  { key: 'b', label: 'FixIt Repair Shop', sub: 'Tenant B', avatar: '🔧', token: 'tok_B_9d4b83', cls: 'tenant-b' },
+  { key: 'a', label: 'Glow Hair Studio', sub: 'Tenant A', avatar: '💇', token: 'tok_A_f7e2c1', cls: 'tenant-a', service: 'Haircut', customer: 'Jane Doe', slot: '2026-12-04T10:00' },
+  { key: 'b', label: 'FixIt Repair Shop', sub: 'Tenant B', avatar: '🔧', token: 'tok_B_9d4b83', cls: 'tenant-b', service: 'Phone screen repair', customer: 'John Smith', slot: '2026-12-04T14:00' },
 ];
 
 const STATUS_BADGE_LABEL = {
@@ -18,6 +18,12 @@ function tenantByKey(key) {
   return TENANTS.find((t) => t.key === key);
 }
 
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
 function renderPanel(t) {
   const el = document.getElementById(`panel-${t.key}`);
   el.innerHTML = `
@@ -29,9 +35,9 @@ function renderPanel(t) {
       </div>
     </div>
     <div id="me-${t.key}" class="me-line"></div>
-    <label>Service<input id="service-${t.key}" value="Haircut" /></label>
-    <label>Customer<input id="customer-${t.key}" value="Jane Doe" /></label>
-    <label>Slot<input id="slot-${t.key}" value="2026-11-23T10:00" /></label>
+    <label>Service<input id="service-${t.key}" value="${esc(t.service)}" /></label>
+    <label>Customer<input id="customer-${t.key}" value="${esc(t.customer)}" /></label>
+    <label>Slot<input id="slot-${t.key}" value="${esc(t.slot)}" /></label>
     <button onclick="createBooking('${t.key}')">+ Create booking</button>
     <button class="secondary" onclick="refresh('${t.key}')">Refresh list</button>
     <div id="status-${t.key}" class="status"></div>
@@ -43,12 +49,13 @@ function renderPanel(t) {
   `;
 }
 
-async function loadMe(key) {
+async function loadMe(key, storedCount) {
   const t = tenantByKey(key);
   const res = await fetch('/api/me', { headers: { Authorization: `Bearer ${t.token}` } });
   const data = await res.json();
+  const stored = storedCount === undefined ? '' : ` · Bookings stored: ${storedCount}`;
   document.getElementById(`me-${key}`).textContent =
-    `Daily limit: ${data.dailyBookingLimit} · Used today: ${data.usedToday}`;
+    `Daily limit: ${data.dailyBookingLimit} · Used today: ${data.usedToday}${stored}`;
   document.getElementById(`plan-pill-${key}`).textContent = data.plan.toUpperCase();
 }
 
@@ -59,12 +66,12 @@ async function refresh(key) {
   document.getElementById(`rows-${key}`).innerHTML = rows
     .map(
       (b) => `<tr class="booking-row" onclick="toggleDetail('${key}', ${b.id})">
-        <td>#${b.id}</td><td>${b.service}</td><td>${b.customer}</td><td>${b.slot}</td>
+        <td>#${b.id}</td><td>${esc(b.service)}</td><td>${esc(b.customer)}</td><td>${esc(b.slot)}</td>
         <td><span class="badge badge-${b.status}">${STATUS_BADGE_LABEL[b.status]}</span></td>
       </tr>`
     )
     .join('');
-  await loadMe(key);
+  await loadMe(key, rows.length);
   if (expanded[key]) await renderDetail(key, expanded[key]);
 }
 
@@ -120,7 +127,7 @@ async function renderDetail(key, id) {
   const timeline = b.history
     .map((h) => `<li><div><b>${STATUS_BADGE_LABEL[h.status]}</b></div>
       <div class="ts">${fmtTime(h.at)}</div>
-      ${h.note ? `<div>${h.note}</div>` : ''}</li>`)
+      ${h.note ? `<div>${esc(h.note)}</div>` : ''}</li>`)
     .join('');
 
   const canAdvance = b.status !== 'ready_for_pickup' && b.status !== 'confirmed_by_customer';
@@ -151,7 +158,7 @@ async function renderDetail(key, id) {
       ${b.review ? `
         <div class="review-box">
           <div class="stars">${'★'.repeat(b.review.rating)}${'☆'.repeat(5 - b.review.rating)}</div>
-          <div>"${b.review.comment}"</div>
+          <div>"${esc(b.review.comment)}"</div>
           <div class="ts">${fmtTime(b.review.at)}</div>
         </div>` : ''}
     </div>
@@ -180,20 +187,42 @@ async function submitReview(key, id) {
   await refresh(key);
 }
 
-async function crossCheck() {
+async function crossCheck(action) {
   const id = document.getElementById('cross-id').value;
   const tokenA = tenantByKey('a').token;
-  const res = await fetch(`/api/bookings/${id}`, { headers: { Authorization: `Bearer ${tokenA}` } });
+  const headers = { Authorization: `Bearer ${tokenA}`, 'Content-Type': 'application/json' };
+  let res;
+  if (action === 'advance') {
+    res = await fetch(`/api/bookings/${id}/advance`, {
+      method: 'POST', headers, body: JSON.stringify({ note: 'unauthorized' }),
+    });
+  } else if (action === 'review') {
+    res = await fetch(`/api/bookings/${id}/review`, {
+      method: 'POST', headers, body: JSON.stringify({ rating: 5, comment: 'unauthorized' }),
+    });
+  } else {
+    res = await fetch(`/api/bookings/${id}`, { headers: { Authorization: `Bearer ${tokenA}` } });
+  }
   const data = await res.json();
   const el = document.getElementById('cross-status');
+  const verb = action === 'advance' ? 'advance' : action === 'review' ? 'review' : 'read';
   if (res.ok) {
     el.className = 'status err';
-    el.textContent = `UNEXPECTED: Tenant A could read booking #${id}: ${JSON.stringify(data)}`;
+    el.textContent = `UNEXPECTED: Tenant A could ${verb} booking #${id}: ${JSON.stringify(data)}`;
   } else {
     el.className = 'status ok';
-    el.textContent = `Correctly rejected (HTTP ${res.status}): ${JSON.stringify(data)}`;
+    el.textContent = `Correctly rejected ${verb} (HTTP ${res.status}): ${JSON.stringify(data)}`;
   }
+}
+
+async function loadStorage() {
+  const res = await fetch('/api/health');
+  const data = await res.json();
+  const el = document.getElementById('storage-line');
+  if (!el) return;
+  el.textContent = `Storage: SQLite file ${data.dataFile} · persistent across restarts · bookings in the file right now: ${data.bookings}`;
 }
 
 TENANTS.forEach(renderPanel);
 TENANTS.forEach((t) => refresh(t.key));
+loadStorage();

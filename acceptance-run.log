@@ -1,144 +1,164 @@
-1. Tenant A: POST /bookings
+1. Tenant A: GET /me
+Request: null
+HTTP 200
+Response: {"tenantId":"tenant-a","name":"Glow Hair Studio (Tenant A)","plan":"free","dailyBookingLimit":3,"usedToday":0}
+
+2. Tenant B: GET /me
+Request: null
+HTTP 200
+Response: {"tenantId":"tenant-b","name":"FixIt Repair Shop (Tenant B)","plan":"pro","dailyBookingLimit":10,"usedToday":0}
+
+3. Tenant A: GET /bookings
+Request: null
+HTTP 200
+Response: []
+
+4. Tenant B: GET /bookings
+Request: null
+HTTP 200
+Response: []
+
+5. Tenant A: POST /bookings
 Request: {"service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."}],"review":null}
 
-2. Tenant B: POST /bookings
+6. Tenant B: POST /bookings
 Request: {"service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."}],"review":null}
 
-3. Tenant A: GET /bookings/1
+7. Tenant A: GET /bookings/1
 Request: null
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."}],"review":null}
 
-4. Tenant A: POST /bookings/1/advance
+8. Tenant A: POST /bookings/1/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"working_on_it","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"working_on_it","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"}],"review":null}
 
-5. Tenant A: POST /bookings/1/advance
+9. Tenant A: POST /bookings/1/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"completed","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.684Z","note":"Test"}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"completed","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.028Z","note":"Test"}],"review":null}
 
-6. Tenant A: POST /bookings/1/advance
+10. Tenant A: POST /bookings/1/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"finished","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.684Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.690Z","note":"Test"}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"finished","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.028Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.032Z","note":"Test"}],"review":null}
 
-7. Tenant A: POST /bookings/1/advance
+11. Tenant A: POST /bookings/1/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"ready_for_pickup","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.684Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.690Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.695Z","note":"Test"}],"review":null}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"ready_for_pickup","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.028Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.032Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.034Z","note":"Test"}],"review":null}
 
-8. Tenant A: POST /bookings/1/review
+12. Tenant A: POST /bookings/1/review
 Request: {"rating":5,"comment":"Synthetic test"}
 HTTP 200
-Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.684Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.690Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.695Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.701Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.701Z"}}
+Response: {"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.028Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.032Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.034Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.036Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.036Z"}}
 
-9. Tenant B: GET /bookings/2
+13. Tenant B: GET /bookings/2
 Request: null
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."}],"review":null}
 
-10. Tenant B: POST /bookings/2/advance
+14. Tenant B: POST /bookings/2/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"working_on_it","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"working_on_it","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"}],"review":null}
 
-11. Tenant B: POST /bookings/2/advance
+15. Tenant B: POST /bookings/2/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"completed","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"completed","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"}],"review":null}
 
-12. Tenant B: POST /bookings/2/advance
+16. Tenant B: POST /bookings/2/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"finished","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"finished","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"}],"review":null}
 
-13. Tenant B: POST /bookings/2/advance
+17. Tenant B: POST /bookings/2/advance
 Request: {"note":"Test"}
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"ready_for_pickup","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.724Z","note":"Test"}],"review":null}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"ready_for_pickup","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.045Z","note":"Test"}],"review":null}
 
-14. Tenant B: POST /bookings/2/review
+18. Tenant B: POST /bookings/2/review
 Request: {"rating":5,"comment":"Synthetic test"}
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.724Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.728Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.728Z"}}
-
-15. Tenant B: GET /bookings/2
-Request: null
-HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.724Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.728Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.728Z"}}
-
-16. Tenant A: GET /bookings/2
-Request: null
-HTTP 404
-Response: {"error":"booking not found"}
-
-17. Tenant A: POST /bookings/2/advance
-Request: {"note":"unauthorized"}
-HTTP 404
-Response: {"error":"booking not found"}
-
-18. Tenant A: POST /bookings/2/review
-Request: {"rating":5,"comment":"unauthorized"}
-HTTP 404
-Response: {"error":"booking not found"}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.045Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.047Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.047Z"}}
 
 19. Tenant B: GET /bookings/2
 Request: null
 HTTP 200
-Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.724Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.728Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.728Z"}}
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.045Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.047Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.047Z"}}
 
-20. Tenant A: POST /bookings
+20. Tenant A: GET /bookings/2
+Request: null
+HTTP 404
+Response: {"error":"booking not found"}
+
+21. Tenant A: POST /bookings/2/advance
+Request: {"note":"unauthorized"}
+HTTP 404
+Response: {"error":"booking not found"}
+
+22. Tenant A: POST /bookings/2/review
+Request: {"rating":5,"comment":"unauthorized"}
+HTTP 404
+Response: {"error":"booking not found"}
+
+23. Tenant B: GET /bookings/2
+Request: null
+HTTP 200
+Response: {"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.045Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.047Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.047Z"}}
+
+24. Tenant A: POST /bookings
 Request: {"service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":3,"tenantId":"tenant-a","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.752Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.752Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":3,"tenantId":"tenant-a","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.054Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.054Z","note":"Booking received and checked."}],"review":null}
 
-21. Tenant A: POST /bookings
+25. Tenant A: POST /bookings
 Request: {"service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":4,"tenantId":"tenant-a","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.755Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.755Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":4,"tenantId":"tenant-a","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.056Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.056Z","note":"Booking received and checked."}],"review":null}
 
-22. Tenant A: POST /bookings
+26. Tenant A: POST /bookings
 Request: {"service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 429
 Response: {"error":"daily booking limit reached for your plan","plan":"free","dailyBookingLimit":3,"usedToday":3}
 
-23. Tenant A: GET /me
+27. Tenant A: GET /me
 Request: null
 HTTP 200
 Response: {"tenantId":"tenant-a","name":"Glow Hair Studio (Tenant A)","plan":"free","dailyBookingLimit":3,"usedToday":3}
 
-24. Tenant B: POST /bookings
+28. Tenant B: POST /bookings
 Request: {"service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":5,"tenantId":"tenant-b","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.768Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.768Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":5,"tenantId":"tenant-b","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.060Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.060Z","note":"Booking received and checked."}],"review":null}
 
-25. Tenant B: POST /bookings
+29. Tenant B: POST /bookings
 Request: {"service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":6,"tenantId":"tenant-b","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.771Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.771Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":6,"tenantId":"tenant-b","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.061Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.061Z","note":"Booking received and checked."}],"review":null}
 
-26. Tenant B: POST /bookings
+30. Tenant B: POST /bookings
 Request: {"service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00"}
 HTTP 201
-Response: {"id":7,"tenantId":"tenant-b","service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.774Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.774Z","note":"Booking received and checked."}],"review":null}
+Response: {"id":7,"tenantId":"tenant-b","service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.063Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.063Z","note":"Booking received and checked."}],"review":null}
 
-27. Tenant B: GET /me
+31. Tenant B: GET /me
 Request: null
 HTTP 200
 Response: {"tenantId":"tenant-b","name":"FixIt Repair Shop (Tenant B)","plan":"pro","dailyBookingLimit":10,"usedToday":4}
 
-28. Tenant A: GET /bookings
+32. Tenant A: GET /bookings
 Request: null
 HTTP 200
-Response: [{"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.639Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.639Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.677Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.684Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.690Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.695Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.701Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.701Z"}},{"id":3,"tenantId":"tenant-a","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.752Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.752Z","note":"Booking received and checked."}],"review":null},{"id":4,"tenantId":"tenant-a","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.755Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.755Z","note":"Booking received and checked."}],"review":null}]
+Response: [{"id":1,"tenantId":"tenant-a","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.015Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.015Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.025Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.028Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.032Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.034Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.036Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.036Z"}},{"id":3,"tenantId":"tenant-a","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.054Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.054Z","note":"Booking received and checked."}],"review":null},{"id":4,"tenantId":"tenant-a","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.056Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.056Z","note":"Booking received and checked."}],"review":null}]
 
-29. Tenant B: GET /bookings
+33. Tenant B: GET /bookings
 Request: null
 HTTP 200
-Response: [{"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.661Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-11-29T19:47:40.661Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-11-29T19:47:40.711Z","note":"Test"},{"status":"completed","at":"2026-11-29T19:47:40.716Z","note":"Test"},{"status":"finished","at":"2026-11-29T19:47:40.720Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-11-29T19:47:40.724Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-11-29T19:47:40.728Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-11-29T19:47:40.728Z"}},{"id":5,"tenantId":"tenant-b","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.768Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.768Z","note":"Booking received and checked."}],"review":null},{"id":6,"tenantId":"tenant-b","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.771Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.771Z","note":"Booking received and checked."}],"review":null},{"id":7,"tenantId":"tenant-b","service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-11-29","createdAt":"2026-11-29T19:47:40.774Z","status":"checked","history":[{"status":"checked","at":"2026-11-29T19:47:40.774Z","note":"Booking received and checked."}],"review":null}]
+Response: [{"id":2,"tenantId":"tenant-b","service":"Synthetic service 1","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.019Z","status":"confirmed_by_customer","history":[{"status":"checked","at":"2026-12-02T15:07:34.019Z","note":"Booking received and checked."},{"status":"working_on_it","at":"2026-12-02T15:07:34.040Z","note":"Test"},{"status":"completed","at":"2026-12-02T15:07:34.042Z","note":"Test"},{"status":"finished","at":"2026-12-02T15:07:34.043Z","note":"Test"},{"status":"ready_for_pickup","at":"2026-12-02T15:07:34.045Z","note":"Test"},{"status":"confirmed_by_customer","at":"2026-12-02T15:07:34.047Z","note":"Synthetic test"}],"review":{"rating":5,"comment":"Synthetic test","at":"2026-12-02T15:07:34.047Z"}},{"id":5,"tenantId":"tenant-b","service":"Synthetic service 2","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.060Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.060Z","note":"Booking received and checked."}],"review":null},{"id":6,"tenantId":"tenant-b","service":"Synthetic service 3","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.061Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.061Z","note":"Booking received and checked."}],"review":null},{"id":7,"tenantId":"tenant-b","service":"Synthetic service 4","customer":"Test customer","slot":"2026-12-10T10:00","createdOn":"2026-12-02","createdAt":"2026-12-02T15:07:34.063Z","status":"checked","history":[{"status":"checked","at":"2026-12-02T15:07:34.063Z","note":"Booking received and checked."}],"review":null}]

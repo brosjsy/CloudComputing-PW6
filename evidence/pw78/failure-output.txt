@@ -1,0 +1,4 @@
+FAILURE_START=2026-12-02T15:09:07.283Z
+EMPTY_VOLUME=booking-pw78-empty-20261202T150901Z
+FAILURE_READY=2026-12-02T15:09:08.100Z
+The running container is mounted on booking-pw78-empty-20261202T150901Z, which started empty.

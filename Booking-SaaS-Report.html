@@ -1,1049 +1,811 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Booking SaaS Report - Joseph Olawoyin</title><style>body{font:16px/1.6 Arial,sans-serif;max-width:980px;margin:40px auto;padding:0 24px;color:#172033}h1,h2,h3{line-height:1.25}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd3dd;padding:10px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5f8;padding:16px;font-size:12px}img{max-width:100%;border:1px solid #ddd}figure{margin:28px 0;break-inside:avoid}@media print{body{margin:0}h2{break-before:auto}pre{font-size:9px}}</style><h1>Booking SaaS</h1><p>Practical Works 5 and 6 � Joseph Olawoyin</p>
-<h2>What I built</h2><p>I built a booking and job-tracking service for small businesses. I used a hair studio and a repair shop as my two test organisations. Both use the same application, but each business can only access its own bookings. The service helps keep booking details and progress in one place. A business that needs more bookings can use the Pro plan.</p>
-<h2>How it works</h2><p>I used Node.js and Express for the API, plain HTML and JavaScript for the interface, and Docker to package the application. I kept the prototype data in memory and used synthetic customer details. Restarting the application clears its bookings.</p><p>I start by creating a booking with a service, customer and appointment slot. I can then open it and move it through Checked, Working On It, Completed, Finished and Ready To Pick Up. The final step records a customer rating and comment. Each change is saved in a timestamped history.</p>
-<h2>Keeping the organisations separate</h2><p>I assigned each organisation a different test bearer token. The server checks the token and uses it to determine the tenant and plan. It does not accept a client-selected tenant ID as proof of access. I associate every booking with its owner and check ownership when reading or changing it.</p><p><strong>Architecture:</strong> Tenant A and Tenant B send authenticated requests to one Express application, which uses shared in-memory storage with tenant-associated records.</p>
-<table><tr><th>Organisation</th><th>Plan</th><th>Booking creations per UTC day</th></tr><tr><td>Glow Hair Studio (A)</td><td>Free</td><td>3</td></tr><tr><td>FixIt Repair Shop (B)</td><td>Pro</td><td>10</td></tr></table><p>Each successful booking creation uses one allowance. Before creating another booking, I check the tenant's current usage on the server. At the limit, the API returns HTTP 429 and leaves the count unchanged. Payment processing is outside this prototype.</p>
-<h2>How I ran the project</h2><pre>docker build -t booking-saas-pw6 .
-docker run --rm -p 3000:3000 --name booking-saas-pw6 booking-saas-pw6
-# Open http://localhost:3000
-# Run acceptance checks against a fresh instance:
-node acceptance-local.cjs</pre><p>The test organisations are configured at startup, so I do not need a separate seed command. Their demonstration tokens are tok_A_f7e2c1 and tok_B_9d4b83. I send the appropriate token as an Authorization: Bearer header.</p>
-<h2>What I tested</h2><p>For the saved run on 29 November 2026, I restarted the existing Docker container and ran the acceptance script from empty booking storage. It completed with exit code 0. The request and response log below comes from that run.</p><table><tr><th>Check</th><th>Expected result</th><th>Observed result</th></tr><tr><td>Normal use: A and B each create, read, advance and review a booking</td><td>Both finish using their own records</td><td>PASS: both reached confirmed_by_customer</td></tr><tr><td>Isolation: A reads and attempts to change B's booking</td><td>Reject A; preserve B's booking</td><td>PASS: A received 404; B received 200 and its record was unchanged</td></tr><tr><td>Plan limit: A attempts a fourth booking; B creates four</td><td>A is blocked at three; B succeeds</td><td>PASS: A received 429 with count 3; B received 201 with count 4</td></tr></table>
-<h2>Demonstration screenshots</h2><p>These screenshots are from the earlier interface demonstration. They are separate from the saved 29 November API run.</p><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/01-tenant-a-at-limit.jpg" alt="Free plan limit"><figcaption>Free plan limit</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/02-tenant-b-pro-usage.jpg" alt="Pro plan allowance"><figcaption>Pro plan allowance</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/03-cross-tenant-rejected.jpg" alt="Rejected cross-tenant request"><figcaption>Rejected cross-tenant request</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/06-job-log-timeline.jpg" alt="Booking history"><figcaption>Booking history</figcaption></figure><figure><img src="https://raw.githubusercontent.com/brosjsy/CloudComputing-PW6/master/evidence/screenshots/07-review-confirmed-solved.jpg" alt="Customer review"><figcaption>Customer review</figcaption></figure>
-<h2>Request and response log</h2><p>I recorded 29 API requests. Each entry identifies the tenant, request body, HTTP status and response.</p><h3>1. Tenant A: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "A",
-  "body": {
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Booking SaaS — Practical Works 5–8</title>
+<style>
+  body { font: 16px/1.55 Georgia, "Times New Roman", serif; max-width: 920px; margin: 32px auto; padding: 0 20px 48px; color: #1a1d29; }
+  h1, h2, h3 { font-family: "Segoe UI", sans-serif; line-height: 1.25; }
+  h1 { font-size: 1.8rem; }
+  h2 { margin-top: 2.2rem; border-top: 1px solid #e2e8f0; padding-top: 1.2rem; }
+  a { color: #3730a3; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-family: "Segoe UI", sans-serif; font-size: 0.92rem; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; }
+  code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.88em; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; font-size: 12px; }
+  img { max-width: 100%; height: auto; border: 1px solid #e2e8f0; }
+  p > img, p img { display: block; margin: 0.6rem 0 0.2rem; }
+  em { color: #334155; }
+  @media print {
+    body { margin: 0; max-width: none; }
+    h2 { break-before: auto; }
+    img, pre, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<h1>Booking SaaS — Practical Works 5, 6, 7 and 8</h1>
+<p>Joseph Olawoyin · ITMO Cloud Computing · 2 December 2026</p>
+<p>This is the combined report for the booking service.</p>
+<ul>
+<li>GitHub markdown: <a href="Report-PW5-8.md">Report-PW5-8.md</a></li>
+<li>PDF: <a href="Report-PW5-8.pdf">Report-PW5-8.pdf</a></li>
+<li>HTML: <a href="Booking-SaaS-Report.html">Booking-SaaS-Report.html</a></li>
+</ul>
+<p>The Practical Work 5 brief below is the file <a href="PW5-design-brief.md">PW5-design-brief.md</a>, copied unchanged. Implementation notes, including the later move from memory to SQLite, are in <a href="CHANGES.md">CHANGES.md</a>. How to build, run, and repeat the checks is in <a href="README.md">README.md</a>.</p>
+<h2>Practical Work 5 — design brief</h2>
+<p>I wrote this brief before the service was built. It is included here in full and has not been edited for the later practical works.</p>
+<h1>Practical Work 5 - Booking SaaS design brief</h1>
+<h2>Idea</h2>
+<p>Booking SaaS is a shared service for small organisations such as hair studios and repair shops. It gives each business its own booking list and a way to track work through completion. It replaces scattered paper or messaging records with a common workflow. A customer could pay for a Pro plan to create more bookings per day.</p>
+<h2>Workflow and records</h2>
+<p>A business authenticates with its test bearer token, creates a booking with a service, customer and slot, and reads its own booking list. It can open a booking, advance it through the work stages, and record a customer rating and comment once the work is ready for pickup. The application stores the tenant ID, booking ID, service, customer, slot, creation date, status, timestamped history and review in memory. Data resets on restart; synthetic data is used throughout.</p>
+<h2>Shared architecture and isolation</h2>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;Tenant A: hair studio&quot;] --&gt;|&quot;A token&quot;| App[&quot;Shared booking application&quot;]
+    B[&quot;Tenant B: repair shop&quot;] --&gt;|&quot;B token&quot;| App
+    App --&gt; Store[&quot;Shared in-memory storage: records tagged by tenant&quot;]
+</code></pre>
+<p>The server verifies each token against its configured test tokens and derives the tenant and plan from the match. It never accepts a client-selected tenant ID for authorization. Every booking is associated with its creating tenant; lists are scoped by that tenant, and reads, status changes and reviews check ownership. Requests for another tenant&#39;s booking return 404 without disclosing the record.</p>
+<h2>Plans and allowance</h2>
+<table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>Customer</th>
+<th align="right">Booking creations per UTC day</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Free</td>
+<td>Tenant A</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>Pro</td>
+<td>Tenant B</td>
+<td align="right">10</td>
+</tr>
+</tbody></table>
+<p>Each successful booking creation consumes one allowance for the current UTC day, regardless of the appointment slot. Before creation, the server counts the tenant&#39;s bookings created that day. At the limit it returns HTTP 429 with the plan, limit and current usage, and does not add a booking. The allowance resets when the in-memory application restarts as well as at a new UTC day. Payment processing is outside this prototype.</p>
+<h2>Acceptance checks</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Starting conditions</th>
+<th>Action</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Normal use</td>
+<td>Fresh application, both tenants below quota</td>
+<td>Each tenant creates, views and advances its own booking, then records a review when ready</td>
+<td>Both workflows succeed and each list contains only that tenant&#39;s records.</td>
+</tr>
+<tr>
+<td>Tenant isolation</td>
+<td>B has created a booking</td>
+<td>A requests and attempts to change B&#39;s booking; B reads it again</td>
+<td>A receives 404, B can still read the unchanged booking.</td>
+</tr>
+<tr>
+<td>Plan limit</td>
+<td>Fresh application, A is Free and B is Pro</td>
+<td>A creates three bookings and attempts a fourth; B creates four</td>
+<td>A&#39;s fourth returns 429 and its count remains three; B&#39;s fourth succeeds.</td>
+</tr>
+</tbody></table>
+<h2>Implementation changes</h2>
+<p>The implementation uses in-memory storage for a local demonstration and adds a status history and review step to the initial booking workflow. These features remain scoped to the authenticated tenant.</p>
+<p>The diagram in the brief is repeated here as a picture so it is visible in the PDF as well as on GitHub.</p>
+<p><img src="evidence/pw5/architecture.png" alt="Both tenants, the shared application, and shared storage"></p>
+<p><em>The Practical Work 5 diagram: Tenant A and Tenant B reach one application with their own tokens. Records sit in one store and are tagged by tenant.</em></p>
+<p>The brief still says the prototype keeps data in memory and that a restart clears the allowance. That was the design I started from. Practical Works 7 and 8 needed a file that can be backed up, so the running service now uses SQLite. I did not change the brief to hide that. The change is described in CHANGES.md and in the Practical Work 7 section below.</p>
+<h2>Practical Work 6 — build and demonstrate</h2>
+<h3>What is running</h3>
+<p>The service is a Node.js and Express application in one Docker image, <code>booking-saas:pw78</code>, built from the Dockerfile in this repository. The image is <code>node:22-alpine</code>. Bookings are rows in a SQLite file at <code>/data/bookings.db</code> on a named Docker volume. The web page is served by the same process.</p>
+<p>Two test tenants are configured in code:</p>
+<table>
+<thead>
+<tr>
+<th>Tenant</th>
+<th>Token</th>
+<th>Plan</th>
+<th align="right">Bookings per UTC day</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Glow Hair Studio (A)</td>
+<td><code>tok_A_f7e2c1</code></td>
+<td>Free</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>FixIt Repair Shop (B)</td>
+<td><code>tok_B_9d4b83</code></td>
+<td>Pro</td>
+<td align="right">10</td>
+</tr>
+</tbody></table>
+<p>Every data request must send <code>Authorization: Bearer &lt;token&gt;</code>. The server looks the token up and ignores any tenant id the client might try to send. Lists are filtered by the tenant on the row. A read, advance, or review of another tenant&#39;s id returns HTTP 404 and does not change the row. The daily limit is checked in the same database transaction as the insert. A rejected create does not add a row.</p>
+<p>The allowance is counted from the rows in the file. Restarting the container no longer resets it. A new volume, or a restored older snapshot, changes the count because the rows themselves changed.</p>
+<h3>Build and the three checks</h3>
+<p>I built the image from source and started it with Docker Compose on a new volume. <code>GET /api/health</code> reported <code>storage: sqlite</code> and <code>bookings: 0</code>. I then ran <code>node acceptance-local.cjs</code>. It exited 0.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected</th>
+<th>Actual</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Normal use</td>
+<td>From an empty store, A and B each create a booking, read it, advance it four times, and submit a review. Each list contains only that tenant&#39;s rows.</td>
+<td>Pass. Both bookings reached <code>confirmed_by_customer</code>.</td>
+</tr>
+<tr>
+<td>Tenant isolation</td>
+<td>A reads and tries to change B&#39;s booking. Those calls are rejected. B&#39;s booking is unchanged.</td>
+<td>Pass. GET, advance, and review returned 404. The script then read B&#39;s booking and the body was equal to the body from before those calls.</td>
+</tr>
+<tr>
+<td>Plan limit</td>
+<td>A&#39;s fourth create of the day fails and the count stays 3. B&#39;s fourth create succeeds.</td>
+<td>Pass. A received HTTP 429 with <code>usedToday: 3</code>. B&#39;s fourth create returned HTTP 201 and <code>usedToday</code> was 4.</td>
+</tr>
+</tbody></table>
+<p><img src="evidence/pw6/terminal-build.jpg" alt="The image builds from the Dockerfile"></p>
+<p><em>Docker Compose build of <code>booking-saas:pw78</code> from this source. The build finished and tagged the image.</em></p>
+<p><img src="evidence/pw6/02-header-storage.jpg" alt="The page is served by the container and names the SQLite file"></p>
+<p><em>The web UI on the container. The header shows the SQLite path <code>/data/bookings.db</code> and the number of bookings in the file.</em></p>
+<p><img src="evidence/pw6/01-both-tenants.jpg" alt="Both tenant panels after the acceptance script"></p>
+<p><em>Both panels after the scripted checks. Tenant A is at the Free limit. Tenant B is on Pro and has more than three bookings.</em></p>
+<h3>Normal use</h3>
+<p>Tenant A&#39;s first booking was created, moved through Checked, Working On It, Completed, Finished and Ready To Pick Up, and then confirmed with a rating and the comment &quot;Synthetic test&quot;. Tenant B&#39;s first booking went through the same steps. The screenshots are from Chromium opened against the container.</p>
+<p><img src="evidence/pw6/05-tenant-a-confirmed-timeline.jpg" alt="Tenant A's confirmed booking and job log"></p>
+<p><em>Tenant A, booking 1, after the full workflow. The list contains only Tenant A&#39;s three bookings.</em></p>
+<p><img src="evidence/pw6/06-tenant-a-review.jpg" alt="The saved customer review"></p>
+<p><em>The review stored on that booking: five stars and &quot;Synthetic test&quot;.</em></p>
+<p><img src="evidence/pw6/terminal-acceptance.jpg" alt="The acceptance script's pass line"></p>
+<p><em><code>node acceptance-local.cjs</code> against the container. Exit code 0.</em></p>
+<h3>Plan limit</h3>
+<p>The script created three bookings for Tenant A. The fourth <code>POST /api/bookings</code> returned 429 and <code>usedToday</code> stayed 3. Tenant B&#39;s fourth create returned 201 and <code>usedToday</code> was 4. B&#39;s ids are 2, 5, 6 and 7 because A&#39;s bookings used the other ids. The check is the count, not the id.</p>
+<p><img src="evidence/pw6/07-tenant-a-plan-limit.jpg" alt="Tenant A is blocked and still has 3 bookings"></p>
+<p><em>The web form for Tenant A. Daily limit 3, used today 3, bookings stored 3. The next create is rejected with HTTP 429.</em></p>
+<p><img src="evidence/pw6/04-tenant-b-list.jpg" alt="Tenant B's four bookings"></p>
+<p><em>Tenant B after the script: used today 4 of 10, four bookings stored. The fourth one succeeded.</em></p>
+<p><img src="evidence/pw6/terminal-limit-isolation.jpg" alt="curl shows 429 for A and usedToday 4 for B"></p>
+<p><em>The same container, after the script. Another create for A is still HTTP 429 and <code>usedToday</code> is still 3. B&#39;s <code>/api/me</code> shows <code>usedToday</code> 4.</em></p>
+<p>After the script had finished I used the web form, still on this container, to create one more booking as Tenant B. That is not part of the 33 scripted requests. It shows the form itself accepts a booking for B once A is already blocked.</p>
+<p><img src="evidence/pw6/12-tenant-b-create-succeeds.jpg" alt="Tenant B creates another booking from the form"></p>
+<p><em>HTTP 201 for &quot;Extra Pro booking&quot;. Used today becomes 5. The Free limit of 3 does not apply to B.</em></p>
+<h3>Tenant isolation</h3>
+<p>B&#39;s workflow booking is id 2. The script called GET, advance, and review on id 2 with A&#39;s token. All three returned 404 and the error <code>booking not found</code>. It then read id 2 with B&#39;s token. That body was the same as the read taken before the rejected calls.</p>
+<p><img src="evidence/pw6/08-cross-tenant-fetch-rejected.jpg" alt="A cannot fetch booking 2"></p>
+<p><img src="evidence/pw6/09-cross-tenant-advance-rejected.jpg" alt="A cannot advance booking 2"></p>
+<p><img src="evidence/pw6/10-cross-tenant-review-rejected.jpg" alt="A cannot review booking 2"></p>
+<p><em>Three calls with Tenant A&#39;s token against Tenant B&#39;s booking. Each is HTTP 404. The body is only <code>booking not found</code>.</em></p>
+<p><img src="evidence/pw6/11-tenant-b-record-intact.jpg" alt="Booking 2 is still confirmed for Tenant B"></p>
+<p><em>Tenant B&#39;s booking 2 after those rejected calls. The status is still Confirmed — Solved, and the review is still &quot;Synthetic test&quot;.</em></p>
+<p>The terminal screenshot above also shows B&#39;s read of booking 2: HTTP 200, status <code>confirmed_by_customer</code>, review &quot;Synthetic test&quot;, and the history still running from <code>checked</code> through <code>confirmed_by_customer</code>.</p>
+<h3>The requests</h3>
+<p>The script recorded 33 calls. This is every one of them. The bodies are in <a href="acceptance-local-results.json">acceptance-local-results.json</a>.</p>
+<table>
+<thead>
+<tr>
+<th align="right">#</th>
+<th>Tenant</th>
+<th>Method</th>
+<th>Path</th>
+<th align="right">HTTP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/me</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/me</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/bookings</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/bookings</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/bookings/1</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/1/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/1/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/1/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/1/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">12</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/1/review</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">13</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/bookings/2</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">14</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings/2/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">15</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings/2/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">16</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings/2/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">17</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings/2/advance</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">18</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings/2/review</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">19</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/bookings/2</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">20</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/bookings/2</code></td>
+<td align="right">404</td>
+</tr>
+<tr>
+<td align="right">21</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/2/advance</code></td>
+<td align="right">404</td>
+</tr>
+<tr>
+<td align="right">22</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings/2/review</code></td>
+<td align="right">404</td>
+</tr>
+<tr>
+<td align="right">23</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/bookings/2</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">24</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">25</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">26</td>
+<td>A</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">429</td>
+</tr>
+<tr>
+<td align="right">27</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/me</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">28</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">29</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">30</td>
+<td>B</td>
+<td>POST</td>
+<td><code>/bookings</code></td>
+<td align="right">201</td>
+</tr>
+<tr>
+<td align="right">31</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/me</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">32</td>
+<td>A</td>
+<td>GET</td>
+<td><code>/bookings</code></td>
+<td align="right">200</td>
+</tr>
+<tr>
+<td align="right">33</td>
+<td>B</td>
+<td>GET</td>
+<td><code>/bookings</code></td>
+<td align="right">200</td>
+</tr>
+</tbody></table>
+<p>These are the responses that decide the limit and the isolation check.</p>
+<h3>Tenant A, fourth create, HTTP 429</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;POST&quot;,
+  &quot;path&quot;: &quot;/bookings&quot;,
+  &quot;tenant&quot;: &quot;A&quot;,
+  &quot;body&quot;: {
+    &quot;service&quot;: &quot;Synthetic service 4&quot;,
+    &quot;customer&quot;: &quot;Test customer&quot;,
+    &quot;slot&quot;: &quot;2026-12-10T10:00&quot;
   },
-  "status": 201,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
+  &quot;status&quot;: 429,
+  &quot;response&quot;: {
+    &quot;error&quot;: &quot;daily booking limit reached for your plan&quot;,
+    &quot;plan&quot;: &quot;free&quot;,
+    &quot;dailyBookingLimit&quot;: 3,
+    &quot;usedToday&quot;: 3
   }
-}</pre><h3>2. Tenant B: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "B",
-  "body": {
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
+}
+</code></pre>
+<h3>Tenant A, read of booking 2, HTTP 404</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;GET&quot;,
+  &quot;path&quot;: &quot;/bookings/2&quot;,
+  &quot;tenant&quot;: &quot;A&quot;,
+  &quot;status&quot;: 404,
+  &quot;response&quot;: {
+    &quot;error&quot;: &quot;booking not found&quot;
+  }
+}
+</code></pre>
+<h3>Tenant A, advance of booking 2, HTTP 404</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;POST&quot;,
+  &quot;path&quot;: &quot;/bookings/2/advance&quot;,
+  &quot;tenant&quot;: &quot;A&quot;,
+  &quot;body&quot;: {
+    &quot;note&quot;: &quot;unauthorized&quot;
   },
-  "status": 201,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
+  &quot;status&quot;: 404,
+  &quot;response&quot;: {
+    &quot;error&quot;: &quot;booking not found&quot;
   }
-}</pre><h3>3. Tenant A: GET /bookings/1 - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings/1",
-  "tenant": "A",
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>4. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/1/advance",
-  "tenant": "A",
-  "body": {
-    "note": "Test"
+}
+</code></pre>
+<h3>Tenant A, review of booking 2, HTTP 404</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;POST&quot;,
+  &quot;path&quot;: &quot;/bookings/2/review&quot;,
+  &quot;tenant&quot;: &quot;A&quot;,
+  &quot;body&quot;: {
+    &quot;rating&quot;: 5,
+    &quot;comment&quot;: &quot;unauthorized&quot;
   },
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "working_on_it",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.677Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
+  &quot;status&quot;: 404,
+  &quot;response&quot;: {
+    &quot;error&quot;: &quot;booking not found&quot;
   }
-}</pre><h3>5. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/1/advance",
-  "tenant": "A",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "completed",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.677Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.684Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
+}
+</code></pre>
+<h3>Tenant A usage after the rejected create</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;GET&quot;,
+  &quot;path&quot;: &quot;/me&quot;,
+  &quot;tenant&quot;: &quot;A&quot;,
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;tenantId&quot;: &quot;tenant-a&quot;,
+    &quot;name&quot;: &quot;Glow Hair Studio (Tenant A)&quot;,
+    &quot;plan&quot;: &quot;free&quot;,
+    &quot;dailyBookingLimit&quot;: 3,
+    &quot;usedToday&quot;: 3
   }
-}</pre><h3>6. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/1/advance",
-  "tenant": "A",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "finished",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.677Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.684Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.690Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
+}
+</code></pre>
+<h3>Tenant B usage after the fourth successful create</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;GET&quot;,
+  &quot;path&quot;: &quot;/me&quot;,
+  &quot;tenant&quot;: &quot;B&quot;,
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;tenantId&quot;: &quot;tenant-b&quot;,
+    &quot;name&quot;: &quot;FixIt Repair Shop (Tenant B)&quot;,
+    &quot;plan&quot;: &quot;pro&quot;,
+    &quot;dailyBookingLimit&quot;: 10,
+    &quot;usedToday&quot;: 4
   }
-}</pre><h3>7. Tenant A: POST /bookings/1/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/1/advance",
-  "tenant": "A",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "ready_for_pickup",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.677Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.684Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.690Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.695Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>8. Tenant A: POST /bookings/1/review - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/1/review",
-  "tenant": "A",
-  "body": {
-    "rating": 5,
-    "comment": "Synthetic test"
-  },
-  "status": 200,
-  "response": {
-    "id": 1,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.639Z",
-    "status": "confirmed_by_customer",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.639Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.677Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.684Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.690Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.695Z",
-        "note": "Test"
-      },
-      {
-        "status": "confirmed_by_customer",
-        "at": "2026-11-29T19:47:40.701Z",
-        "note": "Synthetic test"
-      }
-    ],
-    "review": {
-      "rating": 5,
-      "comment": "Synthetic test",
-      "at": "2026-11-29T19:47:40.701Z"
-    }
-  }
-}</pre><h3>9. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings/2",
-  "tenant": "B",
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>10. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/advance",
-  "tenant": "B",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "working_on_it",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>11. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/advance",
-  "tenant": "B",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "completed",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>12. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/advance",
-  "tenant": "B",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "finished",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.720Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>13. Tenant B: POST /bookings/2/advance - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/advance",
-  "tenant": "B",
-  "body": {
-    "note": "Test"
-  },
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "ready_for_pickup",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.720Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.724Z",
-        "note": "Test"
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>14. Tenant B: POST /bookings/2/review - HTTP 200</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/review",
-  "tenant": "B",
-  "body": {
-    "rating": 5,
-    "comment": "Synthetic test"
-  },
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "confirmed_by_customer",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.720Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.724Z",
-        "note": "Test"
-      },
-      {
-        "status": "confirmed_by_customer",
-        "at": "2026-11-29T19:47:40.728Z",
-        "note": "Synthetic test"
-      }
-    ],
-    "review": {
-      "rating": 5,
-      "comment": "Synthetic test",
-      "at": "2026-11-29T19:47:40.728Z"
-    }
-  }
-}</pre><h3>15. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings/2",
-  "tenant": "B",
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "confirmed_by_customer",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.720Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.724Z",
-        "note": "Test"
-      },
-      {
-        "status": "confirmed_by_customer",
-        "at": "2026-11-29T19:47:40.728Z",
-        "note": "Synthetic test"
-      }
-    ],
-    "review": {
-      "rating": 5,
-      "comment": "Synthetic test",
-      "at": "2026-11-29T19:47:40.728Z"
-    }
-  }
-}</pre><h3>16. Tenant A: GET /bookings/2 - HTTP 404</h3><pre>{
-  "method": "GET",
-  "path": "/bookings/2",
-  "tenant": "A",
-  "status": 404,
-  "response": {
-    "error": "booking not found"
-  }
-}</pre><h3>17. Tenant A: POST /bookings/2/advance - HTTP 404</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/advance",
-  "tenant": "A",
-  "body": {
-    "note": "unauthorized"
-  },
-  "status": 404,
-  "response": {
-    "error": "booking not found"
-  }
-}</pre><h3>18. Tenant A: POST /bookings/2/review - HTTP 404</h3><pre>{
-  "method": "POST",
-  "path": "/bookings/2/review",
-  "tenant": "A",
-  "body": {
-    "rating": 5,
-    "comment": "unauthorized"
-  },
-  "status": 404,
-  "response": {
-    "error": "booking not found"
-  }
-}</pre><h3>19. Tenant B: GET /bookings/2 - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings/2",
-  "tenant": "B",
-  "status": 200,
-  "response": {
-    "id": 2,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 1",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.661Z",
-    "status": "confirmed_by_customer",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.661Z",
-        "note": "Booking received and checked."
-      },
-      {
-        "status": "working_on_it",
-        "at": "2026-11-29T19:47:40.711Z",
-        "note": "Test"
-      },
-      {
-        "status": "completed",
-        "at": "2026-11-29T19:47:40.716Z",
-        "note": "Test"
-      },
-      {
-        "status": "finished",
-        "at": "2026-11-29T19:47:40.720Z",
-        "note": "Test"
-      },
-      {
-        "status": "ready_for_pickup",
-        "at": "2026-11-29T19:47:40.724Z",
-        "note": "Test"
-      },
-      {
-        "status": "confirmed_by_customer",
-        "at": "2026-11-29T19:47:40.728Z",
-        "note": "Synthetic test"
-      }
-    ],
-    "review": {
-      "rating": 5,
-      "comment": "Synthetic test",
-      "at": "2026-11-29T19:47:40.728Z"
-    }
-  }
-}</pre><h3>20. Tenant A: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "A",
-  "body": {
-    "service": "Synthetic service 2",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 201,
-  "response": {
-    "id": 3,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 2",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.752Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.752Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>21. Tenant A: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "A",
-  "body": {
-    "service": "Synthetic service 3",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 201,
-  "response": {
-    "id": 4,
-    "tenantId": "tenant-a",
-    "service": "Synthetic service 3",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.755Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.755Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>22. Tenant A: POST /bookings - HTTP 429</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "A",
-  "body": {
-    "service": "Synthetic service 4",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 429,
-  "response": {
-    "error": "daily booking limit reached for your plan",
-    "plan": "free",
-    "dailyBookingLimit": 3,
-    "usedToday": 3
-  }
-}</pre><h3>23. Tenant A: GET /me - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/me",
-  "tenant": "A",
-  "status": 200,
-  "response": {
-    "tenantId": "tenant-a",
-    "name": "Glow Hair Studio (Tenant A)",
-    "plan": "free",
-    "dailyBookingLimit": 3,
-    "usedToday": 3
-  }
-}</pre><h3>24. Tenant B: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "B",
-  "body": {
-    "service": "Synthetic service 2",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 201,
-  "response": {
-    "id": 5,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 2",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.768Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.768Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>25. Tenant B: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "B",
-  "body": {
-    "service": "Synthetic service 3",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 201,
-  "response": {
-    "id": 6,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 3",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.771Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.771Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>26. Tenant B: POST /bookings - HTTP 201</h3><pre>{
-  "method": "POST",
-  "path": "/bookings",
-  "tenant": "B",
-  "body": {
-    "service": "Synthetic service 4",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00"
-  },
-  "status": 201,
-  "response": {
-    "id": 7,
-    "tenantId": "tenant-b",
-    "service": "Synthetic service 4",
-    "customer": "Test customer",
-    "slot": "2026-12-10T10:00",
-    "createdOn": "2026-11-29",
-    "createdAt": "2026-11-29T19:47:40.774Z",
-    "status": "checked",
-    "history": [
-      {
-        "status": "checked",
-        "at": "2026-11-29T19:47:40.774Z",
-        "note": "Booking received and checked."
-      }
-    ],
-    "review": null
-  }
-}</pre><h3>27. Tenant B: GET /me - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/me",
-  "tenant": "B",
-  "status": 200,
-  "response": {
-    "tenantId": "tenant-b",
-    "name": "FixIt Repair Shop (Tenant B)",
-    "plan": "pro",
-    "dailyBookingLimit": 10,
-    "usedToday": 4
-  }
-}</pre><h3>28. Tenant A: GET /bookings - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings",
-  "tenant": "A",
-  "status": 200,
-  "response": [
-    {
-      "id": 1,
-      "tenantId": "tenant-a",
-      "service": "Synthetic service 1",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.639Z",
-      "status": "confirmed_by_customer",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.639Z",
-          "note": "Booking received and checked."
-        },
-        {
-          "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.677Z",
-          "note": "Test"
-        },
-        {
-          "status": "completed",
-          "at": "2026-11-29T19:47:40.684Z",
-          "note": "Test"
-        },
-        {
-          "status": "finished",
-          "at": "2026-11-29T19:47:40.690Z",
-          "note": "Test"
-        },
-        {
-          "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.695Z",
-          "note": "Test"
-        },
-        {
-          "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.701Z",
-          "note": "Synthetic test"
-        }
-      ],
-      "review": {
-        "rating": 5,
-        "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.701Z"
-      }
+}
+</code></pre>
+<h3>Tenant B reads booking 2 after the rejected calls</h3>
+<pre><code class="language-json">{
+  &quot;method&quot;: &quot;GET&quot;,
+  &quot;path&quot;: &quot;/bookings/2&quot;,
+  &quot;tenant&quot;: &quot;B&quot;,
+  &quot;status&quot;: 200,
+  &quot;response&quot;: {
+    &quot;id&quot;: 2,
+    &quot;tenantId&quot;: &quot;tenant-b&quot;,
+    &quot;status&quot;: &quot;confirmed_by_customer&quot;,
+    &quot;review&quot;: {
+      &quot;rating&quot;: 5,
+      &quot;comment&quot;: &quot;Synthetic test&quot;,
+      &quot;at&quot;: &quot;2026-12-02T15:07:34.047Z&quot;
     },
-    {
-      "id": 3,
-      "tenantId": "tenant-a",
-      "service": "Synthetic service 2",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.752Z",
-      "status": "checked",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.752Z",
-          "note": "Booking received and checked."
-        }
-      ],
-      "review": null
-    },
-    {
-      "id": 4,
-      "tenantId": "tenant-a",
-      "service": "Synthetic service 3",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.755Z",
-      "status": "checked",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.755Z",
-          "note": "Booking received and checked."
-        }
-      ],
-      "review": null
-    }
-  ]
-}</pre><h3>29. Tenant B: GET /bookings - HTTP 200</h3><pre>{
-  "method": "GET",
-  "path": "/bookings",
-  "tenant": "B",
-  "status": 200,
-  "response": [
-    {
-      "id": 2,
-      "tenantId": "tenant-b",
-      "service": "Synthetic service 1",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.661Z",
-      "status": "confirmed_by_customer",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.661Z",
-          "note": "Booking received and checked."
-        },
-        {
-          "status": "working_on_it",
-          "at": "2026-11-29T19:47:40.711Z",
-          "note": "Test"
-        },
-        {
-          "status": "completed",
-          "at": "2026-11-29T19:47:40.716Z",
-          "note": "Test"
-        },
-        {
-          "status": "finished",
-          "at": "2026-11-29T19:47:40.720Z",
-          "note": "Test"
-        },
-        {
-          "status": "ready_for_pickup",
-          "at": "2026-11-29T19:47:40.724Z",
-          "note": "Test"
-        },
-        {
-          "status": "confirmed_by_customer",
-          "at": "2026-11-29T19:47:40.728Z",
-          "note": "Synthetic test"
-        }
-      ],
-      "review": {
-        "rating": 5,
-        "comment": "Synthetic test",
-        "at": "2026-11-29T19:47:40.728Z"
-      }
-    },
-    {
-      "id": 5,
-      "tenantId": "tenant-b",
-      "service": "Synthetic service 2",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.768Z",
-      "status": "checked",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.768Z",
-          "note": "Booking received and checked."
-        }
-      ],
-      "review": null
-    },
-    {
-      "id": 6,
-      "tenantId": "tenant-b",
-      "service": "Synthetic service 3",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.771Z",
-      "status": "checked",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.771Z",
-          "note": "Booking received and checked."
-        }
-      ],
-      "review": null
-    },
-    {
-      "id": 7,
-      "tenantId": "tenant-b",
-      "service": "Synthetic service 4",
-      "customer": "Test customer",
-      "slot": "2026-12-10T10:00",
-      "createdOn": "2026-11-29",
-      "createdAt": "2026-11-29T19:47:40.774Z",
-      "status": "checked",
-      "history": [
-        {
-          "status": "checked",
-          "at": "2026-11-29T19:47:40.774Z",
-          "note": "Booking received and checked."
-        }
-      ],
-      "review": null
-    }
-  ]
-}</pre>
-<h2>Changes and limitations</h2><p>I added a job history and customer review step to the booking workflow. The application remains a local demonstration with preconfigured test tokens and temporary storage. The saved acceptance run used an existing Docker image. A new source build and a new full rerun on 30 November could not be completed because Docker access was denied and the local application was stopped.</p></html>
+    &quot;history&quot;: [
+      &quot;checked&quot;,
+      &quot;working_on_it&quot;,
+      &quot;completed&quot;,
+      &quot;finished&quot;,
+      &quot;ready_for_pickup&quot;,
+      &quot;confirmed_by_customer&quot;
+    ]
+  }
+}
+</code></pre>
+<h3>Restart does not wipe the file</h3>
+<p>I restarted the same container before the extra web-form booking. Health still reported 7 bookings (A&#39;s 3 plus B&#39;s 4), and the lists were the same. The volume was <code>booking-saas_booking-data</code>, mounted at <code>/data</code>.</p>
+<p><img src="evidence/pw6/terminal-restart-persists.jpg" alt="Restart keeps the SQLite file"></p>
+<p><em>Health before and after <code>docker restart booking-saas</code>. The booking count stays 7.</em></p>
+<h2>Practical Work 7 — backup</h2>
+<h3>Where the data is</h3>
+<p>The only user data is the SQLite database <code>/data/bookings.db</code> on the container&#39;s volume. There is no separate file store. The backup has to copy that database, and it has to copy it to somewhere that is not the volume.</p>
+<p><code>scripts/backup.sh</code> runs <code>scripts/sqlite-snapshot.js</code> inside the container. That script runs <code>VACUUM INTO</code>, which writes a consistent single-file copy, then the shell <code>docker cp</code>s the file to <code>./backups/</code> on the host. A <code>.meta.json</code> file next to it records the snapshot time and the rows in the file.</p>
+<h3>The run</h3>
+<p>I ran <code>scripts/reproduce-pw78.sh</code> on 2 December 2026. It builds the image, starts a new volume <code>booking-pw78</code>, and creates five bookings as Tenant B (the Pro plan, so the daily limit of 10 is not in the way). The names are fixed in <code>scripts/pw78-records.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th align="right">Id</th>
+<th>Service</th>
+<th>Customer</th>
+<th>Slot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td>Phone screen repair</td>
+<td>John Smith</td>
+<td>2026-12-04T09:00</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>Battery replacement</td>
+<td>Maria Lopez</td>
+<td>2026-12-04T10:30</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>Laptop keyboard</td>
+<td>Alex Kim</td>
+<td>2026-12-04T12:00</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>Charging port</td>
+<td>Sam Patel</td>
+<td>2026-12-04T14:00</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td>Water damage diagnostic</td>
+<td>Riley Chen</td>
+<td>2026-12-04T16:00</td>
+</tr>
+</tbody></table>
+<p><img src="evidence/pw78/after-five-tenant-b.jpg" alt="Five bookings before the backup"></p>
+<p><em>Tenant B in the browser: used today 5, five bookings stored. Tenant A&#39;s panel on the same page was empty.</em></p>
+<p><img src="evidence/pw78/after-five-tenant-a.jpg" alt="Tenant A does not see Tenant B's five bookings"></p>
+<p>The backup command printed:</p>
+<ul>
+<li><code>SNAPSHOT_TIMESTAMP=2026-12-02T15:09:05.153Z</code></li>
+<li><code>RECORD_COUNT=5</code></li>
+<li><code>BACKUP_FILE=/workspace/backups/bookings-20261202T150905Z.db</code></li>
+</ul>
+<p>That timestamp is when <code>VACUUM INTO</code> finished. The file is the snapshot. It is under <code>./backups/</code> on the host, not on the Docker volume.</p>
+<p>After the snapshot I created two more bookings:</p>
+<table>
+<thead>
+<tr>
+<th align="right">Id</th>
+<th>Service</th>
+<th>Customer</th>
+<th>Slot</th>
+<th>Created at</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">6</td>
+<td>Camera lens</td>
+<td>Noah Brown</td>
+<td>2026-12-05T09:00</td>
+<td>2026-12-02T15:09:05.250Z</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td>Speaker repair</td>
+<td>Emma Davis</td>
+<td>2026-12-05T11:00</td>
+<td>2026-12-02T15:09:05.260Z</td>
+</tr>
+</tbody></table>
+<p>The application then showed seven bookings.</p>
+<p><img src="evidence/pw78/after-seven-tenant-b.jpg" alt="Seven bookings after the two extra creates"></p>
+<p><em>Used today 7. Rows 6 and 7 are the ones that were not in the snapshot.</em></p>
+<p><img src="evidence/pw78/terminal-after-seven.jpg" alt="The terminal at seven bookings, including the snapshot timestamp"></p>
+<p><em>The script&#39;s own output: five creates, the snapshot timestamp, then Camera lens and Speaker repair, then a list of seven.</em></p>
+<h2>Practical Work 8 — recover after a failure</h2>
+<h3>The failure</h3>
+<p>The script recorded the start time, stopped the container, and started it again on a new empty volume <code>booking-pw78-empty-20261202T150901Z</code>. It did not mount <code>booking-pw78</code>.</p>
+<p><code>FAILURE_START=2026-12-02T15:09:07.283Z</code></p>
+<p>Health reported <code>bookings: 0</code>. Both tenant lists were empty.</p>
+<p><img src="evidence/pw78/after-failure-tenant-b.jpg" alt="Tenant B's list is empty on the new volume"></p>
+<p><em>Used today 0, bookings stored 0. The seven rows are not available to the running service.</em></p>
+<p><img src="evidence/pw78/terminal-after-failure.jpg" alt="The failure timestamp and the empty lists"></p>
+<p><em>The container is mounted on the empty volume. Both tenants have no bookings.</em></p>
+<p>After that check, the script deleted the old volume <code>booking-pw78</code> (<code>OLD_VOLUME_REMOVED=2026-12-02T15:09:09.978Z</code>). The only copy of the five rows left was <code>./backups/bookings-20261202T150905Z.db</code>.</p>
+<h3>The restore</h3>
+<p><code>scripts/restore.sh</code> copied that host file into a new volume, <code>booking-pw78-restored-20261202T150901Z</code>, deleted any <code>-wal</code> and <code>-shm</code> files so SQLite could not replay a different history, and started the container on that volume.</p>
+<p>The API returned the five original rows. A field-by-field compare against the snapshot sidecar matched: same ids, services, customers, slots, creation times, status, history, and review. Camera lens and Speaker repair were absent. Tenant A was still empty.</p>
+<p><img src="evidence/pw78/after-five-restored-tenant-b.jpg" alt="The five original bookings after restore"></p>
+<p><em>The restored page. Five bookings, the same names and slots as before the backup. Camera lens and Speaker repair are not there.</em></p>
+<p><img src="evidence/pw78/terminal-after-new-record.jpg" alt="The compare: five kept, two absent, then a new booking"></p>
+<p><em>The script prints <code>MATCH_OK restored=5 post_backup_absent=2</code>, names the two missing rows, creates Watch battery, reads it back with HTTP 200, and prints the timings.</em></p>
+<p>I then created one new booking and read it back:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create</td>
+<td>HTTP 201</td>
+</tr>
+<tr>
+<td>Read back</td>
+<td>HTTP 200, same service, customer, and slot</td>
+</tr>
+<tr>
+<td>Id</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Watch battery</td>
+</tr>
+<tr>
+<td>Customer</td>
+<td>Chris Nguyen</td>
+</tr>
+<tr>
+<td>Slot</td>
+<td>2026-12-05T15:00</td>
+</tr>
+</tbody></table>
+<p><img src="evidence/pw78/after-new-record-tenant-b-open.jpg" alt="The restored service accepts Watch battery and shows it as booking 6"></p>
+<p><em>Six rows: the five from the snapshot, plus Watch battery. The job log is a new &quot;Checked&quot; entry at 15:09:13Z. It is not the lost Camera lens row.</em></p>
+<p>The new row received id 6 because the restored database&#39;s counter stopped at 5. The lost Camera lens row had also been id 6, but that row is not in the restored file. The new id 6 has a different service, customer, slot, and creation time (<code>2026-12-02T15:09:13.145Z</code> on the read-back). Speaker repair, which had been id 7, is gone and was not recreated.</p>
+<h3>Timings</h3>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Snapshot timestamp</td>
+<td>2026-12-02T15:09:05.153Z</td>
+</tr>
+<tr>
+<td>Failure start</td>
+<td>2026-12-02T15:09:07.283Z</td>
+</tr>
+<tr>
+<td>Read and write verified</td>
+<td>2026-12-02T15:09:13.145Z</td>
+</tr>
+<tr>
+<td>Recovery time</td>
+<td><strong>5.862 seconds</strong></td>
+</tr>
+<tr>
+<td>Potential data-loss window</td>
+<td><strong>2.13 seconds</strong></td>
+</tr>
+<tr>
+<td>Records actually lost</td>
+<td><strong>2</strong> (Camera lens / Noah Brown, Speaker repair / Emma Davis)</td>
+</tr>
+</tbody></table>
+<p>Recovery time is measured from <code>FAILURE_START</code>, which the script prints before it removes the container, until the new Watch battery booking has been created and the following GET has returned that same booking. Inside that interval the script also showed the empty lists, deleted the old volume, restored the snapshot, checked the five rows, and took the empty-state and restored-state screenshots.</p>
+<p>The data-loss window is the snapshot timestamp subtracted from <code>FAILURE_START</code>. The two lost bookings were created about 100 milliseconds after the snapshot and about 2 seconds before the failure. They were committed on the working volume and were never in the backup file.</p>
+<p>The numbers are stored in <a href="evidence/pw78/experiment.json">evidence/pw78/experiment.json</a>. The full script output is <a href="evidence/pw78/run.log">evidence/pw78/run.log</a>.</p>
+<h3>Recovery time objective and recovery point objective</h3>
+<p>I set the objectives for this small single-container service as follows.</p>
+<table>
+<thead>
+<tr>
+<th>Objective</th>
+<th>Target</th>
+<th>Measured</th>
+<th>Met?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RTO, maximum time to restore service</td>
+<td>5 minutes</td>
+<td>5.862 seconds</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>RPO, maximum age of the restored data</td>
+<td>15 minutes</td>
+<td>2.13 seconds</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p>The RTO is the time I am willing to spend bringing the booking service back to a state where a tenant can read existing bookings and create a new one. Five minutes is enough for this prototype: stop the container, point it at a restored SQLite file, start it, and check a read and a write. The script did that in 5.862 seconds. Doing the same commands by hand and looking at the page would take longer than the script, and it would still fit in five minutes.</p>
+<p>The RPO is the maximum period of bookings I am willing to lose, measured backward from the failure. Fifteen minutes means a backup has to exist that is no older than fifteen minutes. In this run the snapshot was 2.13 seconds old, so the target was met.</p>
+<p>Meeting the RPO does not mean no rows were lost. It means the gap is inside the target. The two bookings created after the snapshot are the loss inside that gap. They are supposed to be missing, because they were never copied into <code>./backups/</code>.</p>
+<h3>Why exactly five rows came back</h3>
+<p>The restored file is the snapshot taken when the database held exactly those five committed rows. <code>VACUUM INTO</code> copies the database as it is at that moment. It does not keep receiving later inserts. Camera lens and Speaker repair were inserted after that copy, on the working volume. The failure threw that volume away. Restore copies the snapshot onto a new volume and removes leftover WAL files, so the server opens the five-row file and has no way to replay the two later commits. A restore of a database file replaces the store. It does not merge it with writes that happened after the snapshot.</p>
+<p>That is also why a sixth, new booking could be created afterwards. The recovered application is a normal writable database. The new row is proof that reads and writes both work. It is not one of the two lost rows.</p>
+<h3>What backup frequency changes</h3>
+<p>The data-loss window is the time from the last successful snapshot to the failure. Every booking committed in that window is absent after a restore. In this run the window was only 2.13 seconds, and it already contained two bookings, because I created them immediately after the backup.</p>
+<p>If I took a backup more often, that window would be shorter, and usually fewer bookings would fall inside it. A backup after every commit would make the window almost zero, at the cost of a copy on every create. If I took a backup only once a day, a failure just before the next backup could drop a whole day of bookings. The 15-minute RPO is a promise to run the backup at least that often. The script in this repository does not run on a timer. The objective is met only if someone, or a scheduler, runs <code>scripts/backup.sh</code> at least every 15 minutes.</p>
+<h2>Files for the marker</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Design brief, unchanged</td>
+<td><code>PW5-design-brief.md</code></td>
+</tr>
+<tr>
+<td>What changed in the build</td>
+<td><code>CHANGES.md</code></td>
+</tr>
+<tr>
+<td>How to run the checks and the experiment</td>
+<td><code>README.md</code></td>
+</tr>
+<tr>
+<td>PW6 requests and responses</td>
+<td><code>acceptance-local-results.json</code></td>
+</tr>
+<tr>
+<td>PW6 screenshots</td>
+<td><code>evidence/pw6/</code></td>
+</tr>
+<tr>
+<td>PW7–8 timings and API snapshots</td>
+<td><code>evidence/pw78/experiment.json</code></td>
+</tr>
+<tr>
+<td>PW7–8 screenshots and the script log</td>
+<td><code>evidence/pw78/</code></td>
+</tr>
+<tr>
+<td>The snapshot used for the restore</td>
+<td><code>backups/bookings-20261202T150905Z.db</code></td>
+</tr>
+</tbody></table>
+
+</body>
+</html>

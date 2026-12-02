@@ -1,3 +1,8 @@
 node_modules
 evidence
+backups
+data
+.git
+*.pdf
 *.log
+acceptance-local-results.json

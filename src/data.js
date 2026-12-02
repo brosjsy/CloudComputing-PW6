@@ -1,5 +1,11 @@
-// Preconfigured tenants and in-memory data store.
-// Two test tenants, two plans, synthetic data only.
+// Tenants, plans, and the persistent booking store.
+// Practical Work 6 identified the tenant from a bearer token and enforced
+// plan limits. Practical Works 7–8 store those same records in SQLite so
+// they survive a restart and can be backed up.
+
+const fs = require('fs');
+const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
 
 const TENANTS = {
   'tok_A_f7e2c1': {
@@ -51,51 +57,109 @@ const PLAN_LIMITS = {
   pro: { dailyBookingLimit: 10, label: 'Pro' },
 };
 
-// bookings[tenantId] = array of booking records
-const bookings = {
-  'tenant-a': [],
-  'tenant-b': [],
-};
+const DATA_PATH = process.env.DATA_PATH || path.join(__dirname, '..', 'data', 'bookings.db');
+fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
 
-let nextId = 1;
+const db = new DatabaseSync(DATA_PATH);
+db.exec('PRAGMA journal_mode = WAL');
+db.exec('PRAGMA synchronous = FULL');
+db.exec('PRAGMA busy_timeout = 5000');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tenant_id TEXT NOT NULL,
+    service TEXT NOT NULL,
+    customer TEXT NOT NULL,
+    slot TEXT NOT NULL,
+    created_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    history_json TEXT NOT NULL,
+    review_json TEXT
+  )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_bookings_tenant_created ON bookings (tenant_id, created_on)');
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function countBookingsToday(tenantId) {
-  const key = todayKey();
-  return bookings[tenantId].filter((b) => b.createdOn === key).length;
+function rowToRecord(row) {
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    tenantId: row.tenant_id,
+    service: row.service,
+    customer: row.customer,
+    slot: row.slot,
+    createdOn: row.created_on,
+    createdAt: row.created_at,
+    status: row.status,
+    history: JSON.parse(row.history_json),
+    review: row.review_json ? JSON.parse(row.review_json) : null,
+  };
 }
 
-function createBooking(tenantId, { service, customer, slot }) {
+function countBookingsToday(tenantId) {
+  const row = db.prepare(
+    'SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ? AND created_on = ?'
+  ).get(tenantId, todayKey());
+  return Number(row.n);
+}
+
+function countAllBookings() {
+  return Number(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n);
+}
+
+function insertBooking(tenantId, { service, customer, slot }) {
   const now = new Date().toISOString();
-  const record = {
-    id: nextId++,
-    tenantId,
-    service,
-    customer,
-    slot,
-    createdOn: todayKey(),
-    createdAt: now,
-    status: 'checked',
-    history: [{ status: 'checked', at: now, note: 'Booking received and checked.' }],
-    review: null,
-  };
-  bookings[tenantId].push(record);
-  return record;
+  const history = [{ status: 'checked', at: now, note: 'Booking received and checked.' }];
+  const info = db.prepare(`
+    INSERT INTO bookings (
+      tenant_id, service, customer, slot, created_on, created_at, status, history_json, review_json
+    ) VALUES (?, ?, ?, ?, ?, ?, 'checked', ?, NULL)
+  `).run(tenantId, service, customer, slot, todayKey(), now, JSON.stringify(history));
+  return findBookingById(Number(info.lastInsertRowid));
+}
+
+// Check the daily allowance and insert in one transaction so a rejected
+// request cannot change the stored count.
+function tryCreateBooking(tenantId, dailyBookingLimit, fields) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const usedToday = countBookingsToday(tenantId);
+    if (usedToday >= dailyBookingLimit) {
+      db.exec('ROLLBACK');
+      return { error: 'limit', usedToday, dailyBookingLimit };
+    }
+    const record = insertBooking(tenantId, fields);
+    db.exec('COMMIT');
+    return { record };
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch (_) { /* already closed */ }
+    throw err;
+  }
 }
 
 function listBookings(tenantId) {
-  return bookings[tenantId];
+  return db.prepare(
+    'SELECT * FROM bookings WHERE tenant_id = ? ORDER BY id'
+  ).all(tenantId).map(rowToRecord);
 }
 
 function findBookingById(id) {
-  for (const tenantId of Object.keys(bookings)) {
-    const found = bookings[tenantId].find((b) => b.id === id);
-    if (found) return found;
-  }
-  return null;
+  return rowToRecord(db.prepare('SELECT * FROM bookings WHERE id = ?').get(id));
+}
+
+function saveMutable(record) {
+  db.prepare(
+    'UPDATE bookings SET status = ?, history_json = ?, review_json = ? WHERE id = ?'
+  ).run(
+    record.status,
+    JSON.stringify(record.history),
+    record.review ? JSON.stringify(record.review) : null,
+    record.id
+  );
 }
 
 // Advances a booking to the next lifecycle step (business-side action).
@@ -114,6 +178,7 @@ function advanceBooking(id, tenantId, note) {
     at: new Date().toISOString(),
     note: note || null,
   });
+  saveMutable(record);
   return { record };
 }
 
@@ -131,6 +196,7 @@ function submitReview(id, tenantId, { rating, comment }) {
     at: record.review.at,
     note: comment,
   });
+  saveMutable(record);
   return { record };
 }
 
@@ -139,8 +205,10 @@ module.exports = {
   PLAN_LIMITS,
   STATUS_FLOW,
   STATUS_LABELS,
+  DATA_PATH,
   countBookingsToday,
-  createBooking,
+  countAllBookings,
+  tryCreateBooking,
   listBookings,
   findBookingById,
   advanceBooking,

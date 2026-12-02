@@ -9,6 +9,14 @@ async function request(method, path, token, body) {
   return {status: res.status, data};
 }
 async function main() {
+  const startA = await request('GET','/me',A);
+  const startB = await request('GET','/me',B);
+  assert.equal(startA.status, 200);
+  assert.equal(startB.status, 200);
+  assert.equal(startA.data.usedToday, 0, 'Tenant A must start with zero bookings today. Remove the data volume and start again.');
+  assert.equal(startB.data.usedToday, 0, 'Tenant B must start with zero bookings today. Remove the data volume and start again.');
+  assert.equal((await request('GET','/bookings',A)).data.length, 0);
+  assert.equal((await request('GET','/bookings',B)).data.length, 0);
   const create = (token, n) => request('POST','/bookings',token,{service:'Synthetic service '+n,customer:'Test customer',slot:'2026-12-10T10:00'});
   const a = await create(A,1), b = await create(B,1);
   assert.equal(a.status,201); assert.equal(b.status,201);

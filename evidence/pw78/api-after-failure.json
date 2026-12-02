@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-02T15:09:08.210Z",
+  "health": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "storage": "sqlite",
+      "persistent": true,
+      "dataFile": "/data/bookings.db",
+      "bookings": 0
+    }
+  },
+  "A": {
+    "me": {
+      "status": 200,
+      "body": {
+        "tenantId": "tenant-a",
+        "name": "Glow Hair Studio (Tenant A)",
+        "plan": "free",
+        "dailyBookingLimit": 3,
+        "usedToday": 0
+      }
+    },
+    "bookings": {
+      "status": 200,
+      "body": []
+    }
+  },
+  "B": {
+    "me": {
+      "status": 200,
+      "body": {
+        "tenantId": "tenant-b",
+        "name": "FixIt Repair Shop (Tenant B)",
+        "plan": "pro",
+        "dailyBookingLimit": 10,
+        "usedToday": 0
+      }
+    },
+    "bookings": {
+      "status": 200,
+      "body": []
+    }
+  }
+}
